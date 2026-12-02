@@ -13,6 +13,10 @@ class RolRepository:
         return db.query(Rol).filter(Rol.idRol == id_rol).first()
 
     @staticmethod
+    def obtener_por_nombre(db: Session, nombre: str):
+        return db.query(Rol).filter(Rol.nombre == nombre).first()
+
+    @staticmethod
     def crear(db: Session, rol: Rol):
         db.add(rol)
         db.commit()

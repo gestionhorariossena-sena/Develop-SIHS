@@ -14,12 +14,18 @@ class EstadoSolicitudAcceso(str, Enum):
 class SolicitudAccesoCreate(BaseModel):
     """POST /solicitudes-acceso/ -- público, la persona todavía no tiene
     cuenta en Supabase Auth en este punto (por eso texto libre, no un
-    idUsuario)."""
+    idUsuario).
+
+    `idRolSolicitado` es opcional: Registro.tsx (el único formulario público
+    que llama este endpoint hoy) no lo envía -- ese formulario es
+    exclusivamente "¿Eres coordinador? Solicita acceso", así que el
+    servicio resuelve el rol "Coordinador" por nombre cuando no llega.
+    Sigue aceptando un id explícito para no romper otros llamadores."""
 
     nombre: str = Field(min_length=1, max_length=150)
     email: EmailStr
     numeroDocumento: str = Field(min_length=1, max_length=30)
-    idRolSolicitado: int
+    idRolSolicitado: int | None = None
     motivo: str = Field(min_length=1)
 
 
