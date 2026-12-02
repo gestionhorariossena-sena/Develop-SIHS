@@ -179,3 +179,59 @@ Pendiente de medir sobre `semana-2` completa — no reemplaza la línea base de 
 | Edith | Front — cliente HTTP/MSW | [#183](../../pull/183) | 5 pruebas MSW; mutación 1/5 rojo, 5/5 verde |
 
 La cobertura frontend registrada por #183 fue 78,49 % de sentencias, 67,11 % de ramas, 74,40 % de funciones y 81,47 % de líneas. Queda pendiente el PR específico para actualizar umbrales sin reducir los heredados.
+
+## Semana 6 — Integración con BD real desde cuatro ángulos (planificación)
+
+> **Estado:** reparto registrado en `semana-6` (creada desde `develop` el 2026-12-02); ningún test, mutación ni revisión de S6 se considera implementado por este documento. Piso de cobertura al cerrar: **70%** en frontend y backend, sin reducir ningún umbral heredado (backend 84%; frontend 76,73% sentencias / 64,85% ramas / 73,89% funciones / 79,59% líneas).
+
+### Parte 1 — Rotar de capa y BD de pruebas
+
+Regla del reto: cada quien anota una capa **distinta a la que tuvo en S5**. Reparto propuesto (rota los 4, nadie repite capa de S5):
+
+| Integrante | Capa en S5 | Capa en S6 | Ángulo del reto |
+|---|---|---|---|
+| Nicol | API | **BD** | Repositorio/DAO de la entidad principal contra la BD real: cada método, filtros/orden/`JOIN`, y cada restricción de tabla (`NOT NULL`, longitud, `UNIQUE`, FK) con un test |
+| David | BD | **API** | 1–2 endpoints completos contra la BD real: caso feliz verificado *en la BD* (no solo en la respuesta), y qué responde el API al violar cada restricción de tabla (todo `500` es un hallazgo) |
+| Dayana | E2E | **Front** | ¿Mienten los handlers de MSW de S5? Con el backend corriendo contra la BD de pruebas, captura respuestas reales (lista, `404`, `422`, errores nuevos) y corrige los handlers que no coincidan, con un test por caso nuevo |
+| Edith | Front | **E2E** | La suite E2E corre contra el backend + BD de pruebas, sin depender de datos previos: cada test crea lo suyo (UI o API); pasa dos veces seguidas y después de un `down -v`. Mínimo 2 tests |
+
+**La BD de pruebas ya existe, no hay que crearla de cero:** `backend/tests/docker-compose.postgres.yml` (Postgres 16, puerto `55440` distinto al de desarrollo, BD `sihs_test`) y `backend/tests/test_real_postgres.py` ya leen `SIHS_TEST_DATABASE_URL` y se saltan (`pytest.skip`) si no está definida — así el CI actual sigue en verde hasta que la BD llegue a CI en S8. Falta verificar/documentar en el README los tres comandos (levantar, correr tests, `down -v`) si no están ya completos.
+
+### Parte 2 — Tests de integración (cada integrante)
+
+- Mínimo **3 tests de integración** por persona, desde su ángulo, cada uno preparando sus propios datos (nada de ids fijos ni depender de lo que dejó otro test).
+- Limpieza explícita entre tests (rollback o truncado) — documentar en el PR cuál usa el grupo y por qué.
+- Ninguna credencial en los archivos de test: la conexión llega por `SIHS_TEST_DATABASE_URL`.
+- **Hallazgo obligatorio**: cualquier restricción que el API responda con `500` se corrige con una regla en el servicio (4xx del contrato) + un test **unitario** en su valor límite; el test de integración queda como red de seguridad.
+- **Un mutante por integrante**: quitar un `ORDER BY`, un filtro, la limpieza entre tests o la regla recién corregida — documentar en el PR qué test lo detectó (o por qué se escapó y qué se agregó), con log rojo/verde real.
+- Commit con el propio usuario; PR individual hacia `semana-6`, revisado por alguien de **otra** capa.
+
+### Parte 3 — Prueba de fuego (en grupo, al final)
+
+Con los 4 PR ya fusionados en `semana-6`, en el equipo de alguien que **no** montó la BD: `docker compose down -v`, `docker compose up -d --wait`, y correr la suite de integración **dos veces seguidas**. Las dos corridas deben pasar sin tocar nada — si falla la segunda, hay un test que deja o depende de datos. Anotar el resultado en el PR.
+
+### Parte 4 — Cierre, umbral del 70%
+
+Con todo fusionado: medir la cobertura real de frontend y backend **sin** `SIHS_TEST_DATABASE_URL` (lo que mide el CI hoy), y abrir el PR de umbrales que fije cada métrica al mayor entre 70% y la cobertura real redondeada hacia abajo — nunca por debajo de lo heredado.
+
+| Medida de cierre S6 | Cobertura real | Umbral aprobado | Evidencia/PR |
+|---|---|---|---|
+| Frontend — sentencias | Pendiente | Pendiente | Pendiente |
+| Frontend — ramas | Pendiente | Pendiente | Pendiente |
+| Frontend — funciones | Pendiente | Pendiente | Pendiente |
+| Frontend — líneas | Pendiente | Pendiente | Pendiente |
+| Backend — global | Pendiente | Pendiente | Pendiente |
+
+### Entregables S6
+
+- [ ] Columna S6 de la matriz con una capa distinta a la de S5 para cada integrante
+- [ ] BD de pruebas verificada/documentada en el README (ya existe la base: `docker-compose.postgres.yml`)
+- [ ] ≥3 tests de integración por integrante, sin credenciales y con limpieza entre tests
+- [ ] Al menos un hallazgo (`500` o handler de MSW que mentía) documentado y corregido con su test
+- [ ] Un mutante documentado por integrante, con evidencia roja/verde real (no solo descripción)
+- [ ] Prueba de fuego: dos corridas seguidas en verde tras `down -v`, anotada en el PR
+- [ ] Cuatro PR individuales hacia `semana-6`, revisados por alguien de otra capa, fusionados uno por uno
+- [ ] Quinto PR de umbrales (≥70%, sin reducir lo heredado), CI verde
+- [ ] Un solo PR final `semana-6` → `develop` que cierre la semana
+
+**Flujo igual que semanas anteriores:** rama personal desde `semana-6` → PR individual → revisión cruzada → fusión individual → (umbrales) → un solo PR de integración a `develop`. No repetir el error de dejar una rama personal sin PR por días, ni documentar un mutante sin el log real.
