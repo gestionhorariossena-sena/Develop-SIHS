@@ -51,7 +51,13 @@ class SolicitudAccesoService:
 
     @staticmethod
     def crear(db, data):
-        rol = RolRepository.obtener_por_id(db, data.idRolSolicitado)
+        if data.idRolSolicitado is not None:
+            rol = RolRepository.obtener_por_id(db, data.idRolSolicitado)
+        else:
+            # Registro.tsx no manda idRolSolicitado: es el único formulario
+            # público hoy ("¿Eres coordinador? Solicita acceso"), así que se
+            # resuelve por nombre en vez de que el frontend deba conocer el id.
+            rol = RolRepository.obtener_por_nombre(db, "Coordinador")
         if not rol:
             return "ROL_NO_EXISTE"
 
@@ -62,7 +68,7 @@ class SolicitudAccesoService:
             nombre=data.nombre,
             email=data.email,
             numeroDocumento=data.numeroDocumento,
-            idRolSolicitado=data.idRolSolicitado,
+            idRolSolicitado=rol.idRol,
             motivo=data.motivo,
         )
         SolicitudAccesoRepository.crear(db, solicitud)

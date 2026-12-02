@@ -188,12 +188,12 @@ La cobertura frontend registrada por #183 fue 78,49 % de sentencias, 67,11 % de 
 
 Regla del reto: cada quien anota una capa **distinta a la que tuvo en S5**. Reparto propuesto (rota los 4, nadie repite capa de S5):
 
-| Integrante | Capa en S5 | Capa en S6 | Ángulo del reto |
-|---|---|---|---|
-| Nicol | API | **BD** | Repositorio/DAO de la entidad principal contra la BD real: cada método, filtros/orden/`JOIN`, y cada restricción de tabla (`NOT NULL`, longitud, `UNIQUE`, FK) con un test |
-| David | BD | **API** | 1–2 endpoints completos contra la BD real: caso feliz verificado *en la BD* (no solo en la respuesta), y qué responde el API al violar cada restricción de tabla (todo `500` es un hallazgo) |
-| Dayana | E2E | **Front** | ¿Mienten los handlers de MSW de S5? Con el backend corriendo contra la BD de pruebas, captura respuestas reales (lista, `404`, `422`, errores nuevos) y corrige los handlers que no coincidan, con un test por caso nuevo |
-| Edith | Front | **E2E** | La suite E2E corre contra el backend + BD de pruebas, sin depender de datos previos: cada test crea lo suyo (UI o API); pasa dos veces seguidas y después de un `down -v`. Mínimo 2 tests |
+| Integrante | Capa en S5 | Capa en S6 | Ángulo del reto | Estado |
+|---|---|---|---|---|
+| Nicol | API | **BD** | Repositorio/DAO de la entidad principal contra la BD real: cada método, filtros/orden/`JOIN`, y cada restricción de tabla (`NOT NULL`, longitud, `UNIQUE`, FK) con un test | Pendiente |
+| David | BD | **API** | 1–2 endpoints completos contra la BD real: caso feliz verificado *en la BD* (no solo en la respuesta), y qué responde el API al violar cada restricción de tabla (todo `500` es un hallazgo) | Pendiente |
+| Dayana | E2E | **Front** | ¿Mienten los handlers de MSW de S5? Con el backend corriendo contra la BD de pruebas, captura respuestas reales (lista, `404`, `422`, errores nuevos) y corrige los handlers que no coincidan, con un test por caso nuevo | Pendiente |
+| Edith | Front | **E2E** | La suite E2E corre contra el backend + BD de pruebas, sin depender de datos previos: cada test crea lo suyo (UI o API); pasa dos veces seguidas y después de un `down -v`. Mínimo 2 tests | ✅ Hecho en `test/s6-e2e-edith`, detalle abajo |
 
 **La BD de pruebas ya existe, no hay que crearla de cero:** `backend/tests/docker-compose.postgres.yml` (Postgres 16, puerto `55440` distinto al de desarrollo, BD `sihs_test`) y `backend/tests/test_real_postgres.py` ya leen `SIHS_TEST_DATABASE_URL` y se saltan (`pytest.skip`) si no está definida — así el CI actual sigue en verde hasta que la BD llegue a CI en S8. Falta verificar/documentar en el README los tres comandos (levantar, correr tests, `down -v`) si no están ya completos.
 
@@ -221,6 +221,18 @@ Con todo fusionado: medir la cobertura real de frontend y backend **sin** `SIHS_
 | Frontend — funciones | Pendiente | Pendiente | Pendiente |
 | Frontend — líneas | Pendiente | Pendiente | Pendiente |
 | Backend — global | Pendiente | Pendiente | Pendiente |
+
+### Edith — detalle del trabajo de E2E (BD real)
+
+- **BD de pruebas**: se usó la ya existente (`backend/tests/docker-compose.postgres.yml`, Postgres 16, puerto 55440, BD `sihs_test`). Esquema creado con `Base.metadata.create_all` (importando `app.main` para registrar los 35 modelos) y roles sembrados (`Coordinador`, `Administrador`, `Instructor`, `Aprendiz`).
+- **Backend real corriendo contra esa BD**: `uvicorn app.main:app --port 8001` con `DATABASE_URL` apuntando a `sihs_test` (puerto 8000 del equipo, con la BD de desarrollo, no se tocó).
+- **Hallazgo real (no es un `500`, pero sí rompe el flujo público completo)**: `Registro.tsx` → "¿Eres coordinador? Solicita acceso" nunca envió `idRolSolicitado` al `POST /solicitudes-acceso/`, pero el esquema lo exigía obligatorio — contra el backend real, **toda** solicitud pública fallaba con `422`. Los mocks de MSW de la S5 nunca lo detectaron porque simulan la respuesta sin validar el contrato real.
+- **Corrección aplicada** (`backend/app/schemas/solicitud_acceso.py`, `app/repositories/rol_repository.py`, `app/services/solicitud_acceso_service.py`): `idRolSolicitado` ahora es opcional; si no llega, el servicio resuelve el rol `"Coordinador"` por nombre (nuevo `RolRepository.obtener_por_nombre`). Se agregó `test_sin_idrolsolicitado_resuelve_coordinador_por_nombre` en `tests/test_solicitudes_acceso.py` (19/19 en verde, sin regresiones en los 22 tests de esa área).
+- **3 tests E2E nuevos** en `e2e/tests/solicitud-acceso-bd-real.spec.ts`, cada uno con su propio correo único (`timestamp + aleatorio`, sin ids fijos): envío exitoso (verifica que el contrato real ya no rompe), reenvío del mismo correo → la BD real rechaza el duplicado y la UI muestra el error real (no un mock), y validación nativa sin correo (valor límite).
+- **Mutante**: se cambió `"Coordinador"` por `"CoordinadorX"` en la resolución por nombre. Evidencia roja: 2/3 tests fallaron (el feliz y el de duplicado, porque ya no había rol que resolver); evidencia verde tras restaurar: 3/3. Log completo capturado de ambas corridas.
+- **Prueba de fuego**: `docker compose down -v` + `up -d --wait` + recrear esquema/roles + correr la suite **dos veces seguidas** → 3/3 en ambas corridas, sin tocar nada entre medio.
+- **Verificación adicional**: suite completa del backend (`pytest -q`, sin `--cov`) → 549 passed, 10 skipped, **9 failed** — las 9 son de SMTP (`test_alta_instructores`, `test_asistente_horario_service`, `test_email_service`, `test_s5_dobles_correo_nicol`, todas con `SMTPServerDisconnected`): no están relacionadas con `solicitudes-acceso`/roles y ya fallaban por el entorno de correo (mailpit) no levantado, no por este cambio.
+- **Evidencia**: `e2e/tests/solicitud-acceso-bd-real.spec.ts`, comando `E2E_API_URL=http://127.0.0.1:8001/api/v1 pnpm exec playwright test solicitud-acceso-bd-real.spec.ts`.
 
 ### Entregables S6
 
