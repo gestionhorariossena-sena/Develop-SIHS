@@ -200,7 +200,7 @@ describe('HorariosCompletos', () => {
 
     await usuario.selectOptions(screen.getByLabelText('Jornada'), 'Todas')
     await usuario.click(screen.getByRole('button', { name: 'Más filtros' }))
-    await usuario.selectOptions(screen.getByLabelText('Período académico'), 'Trimestre 1')
+    await usuario.selectOptions(within(screen.getByRole('region', { name: 'Filtros de horarios' })).getByLabelText('Período académico'), 'Trimestre 1')
 
     expect(within(screen.getByRole('table')).getByText('Erick Granados')).toBeInTheDocument()
     expect(within(screen.getByRole('table')).getByText('Fredy Ardila')).toBeInTheDocument()
