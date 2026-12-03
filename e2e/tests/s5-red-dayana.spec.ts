@@ -98,6 +98,10 @@ async function abrirMiHorario(page: Page, escenario: EscenarioRed): Promise<Evid
       )
     }
 
+    if (ruta === '/usuarios/me/periodos-horario' && metodo === 'GET') {
+      return responder(route, [])
+    }
+
     if (ruta === '/usuarios/' + INSTRUCTOR_ID + '/carga-semanal' && metodo === 'GET') {
       return responder(route, {
         idUsuario: INSTRUCTOR_ID,
