@@ -185,6 +185,7 @@ describe('AppRouter · compatibilidad de vistas legadas de Gestionar horarios', 
       if (path === '/horarios/') return Promise.resolve([])
       if (path === '/fichas/') return Promise.resolve([FICHA])
       if (path === '/usuarios/') return Promise.resolve([INSTRUCTOR])
+      if (path === '/usuarios/instructores') return Promise.resolve([INSTRUCTOR])
       if (path === '/ambientes') return Promise.resolve([AMBIENTE])
       if (path === '/sedes') return Promise.resolve([])
       if (path === '/trimestres/') return Promise.resolve([])
