@@ -1,0 +1,13 @@
+diff --git a/backend/app/repositories/horario_repository.py b/backend/app/repositories/horario_repository.py
+index 437d57c..5555379 100644
+--- a/backend/app/repositories/horario_repository.py
++++ b/backend/app/repositories/horario_repository.py
+@@ -200,7 +200,7 @@ class HorarioRepository:
+                 horario_dia.c.idDia.in_(dias),
+                 Horario.horaInicio < hora_fin,
+                 Horario.horaFin > hora_inicio,
+-                Horario.activo.is_(True),
++                # Horario.activo.is_(True),
+                 Horario.idTrimestre == id_trimestre,
+             )
+         )
