@@ -25,7 +25,7 @@ from app.models.sede import Sede
 from app.models.trimestre import Trimestre
 from app.models.usuario import Usuario
 from app.repositories.horario_repository import HorarioRepository as Repo
-from test_real_postgres import pg_sessions  # noqa: F401
+from tests.test_real_postgres import pg_sessions  # noqa: F401
 
 
 @pytest.fixture
