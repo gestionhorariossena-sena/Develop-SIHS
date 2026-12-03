@@ -480,6 +480,33 @@ describe('Fichas', () => {
       expect(within(panel).getByRole('button', { name: /Eliminar ficha 3228973 B/ })).toBeInTheDocument()
     })
 
+    it.each(['bloqueado', 'eliminar_borradores_y_entidad'] as const)('consulta dependencias antes de eliminar: %s', async (accion) => {
+      mockeaFichasConHorarios(FICHAS)
+      const base = apiGetMock.getMockImplementation()!
+      apiGetMock.mockImplementation((path: string) => path === '/eliminacion-segura/ficha/1'
+        ? Promise.resolve({ accion, dependencias: { horariosPublicados: accion === 'bloqueado' ? 1 : 0, horariosBorrador: 1, asistencias: 0, vinculosFicha: 2 } })
+        : base(path))
+      apiDeleteMock.mockClear()
+      apiDeleteMock.mockResolvedValue({ accion: 'eliminado' })
+      const usuario = userEvent.setup()
+      renderConProviders(<Fichas />)
+      await usuario.click(await screen.findByText('3228973 B'))
+      const panel = screen.getByRole('dialog', { name: '3228973 B' })
+      await usuario.click(within(panel).getByRole('tab', { name: 'Acciones' }))
+      await usuario.click(await within(panel).findByRole('button', { name: 'Eliminar ficha 3228973 B' }))
+      await within(panel).findByText(/Horarios publicados:/)
+      expect(apiGetMock).toHaveBeenCalledWith('/eliminacion-segura/ficha/1')
+      expect(apiDeleteMock).not.toHaveBeenCalled()
+      if (accion === 'bloqueado') {
+        expect(within(panel).queryByRole('button', { name: 'Confirmar eliminación' })).not.toBeInTheDocument()
+      } else {
+        await usuario.click(within(panel).getByRole('button', { name: 'Confirmar eliminación' }))
+        expect(apiDeleteMock).toHaveBeenCalledWith('/eliminacion-segura/ficha/1')
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: '3228973 B' })).not.toBeInTheDocument())
+        expect(screen.queryByText('3228973 B')).not.toBeInTheDocument()
+      }
+    })
+
     it('un Coordinador no ve la opción de eliminar la ficha', async () => {
       mockeaFichasConHorarios(FICHAS, HORARIOS, PERFIL_COORDINADOR)
       const usuario = userEvent.setup()
