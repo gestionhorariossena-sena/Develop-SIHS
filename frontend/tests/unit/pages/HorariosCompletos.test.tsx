@@ -71,9 +71,11 @@ const HORARIO_BORRADOR: Horario = {
 
 const apiGetMock = vi.fn()
 const apiPatchMock = vi.fn()
+const apiPostMock = vi.fn()
 vi.mock('../../../src/services/api', () => ({
   apiGet: (...args: unknown[]) => apiGetMock(...args),
   apiPatch: (...args: unknown[]) => apiPatchMock(...args),
+  apiPost: (...args: unknown[]) => apiPostMock(...args),
   ApiError: class ApiError extends Error {},
 }))
 
@@ -95,6 +97,51 @@ function mockeaBase(horarios: Horario[] = [HORARIO]) {
 }
 
 describe('HorariosCompletos', () => {
+
+  it('publica los borradores de un instructor del período seleccionado', async () => {
+    mockeaBase([HORARIO, HORARIO_BORRADOR])
+    apiPostMock.mockReset()
+    apiPostMock.mockResolvedValue({ publicados: 1, instructores: 1, fichas: 1 })
+    const confirmacion = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    try {
+      const usuario = userEvent.setup()
+      renderConProviders(<HorariosCompletos />)
+      const panel = await screen.findByRole('region', { name: 'Publicación de horarios completos' })
+      const boton = within(panel).getByRole('button', { name: 'Publicar horario completo (1)' })
+      await waitFor(() => expect(boton).toBeEnabled())
+      await usuario.selectOptions(within(panel).getByLabelText('Período para publicar'), '1')
+      await usuario.selectOptions(within(panel).getByLabelText('Instructor para publicar'), 'u1')
+      await usuario.click(boton)
+      expect(confirmacion).toHaveBeenCalledOnce()
+      expect(apiPostMock).toHaveBeenCalledExactlyOnceWith('/horarios/publicar-lote', { idTrimestre: 1, idInstructor: 'u1' })
+      expect(await within(panel).findByText('Se publicaron 1 bloques de 1 instructor(es) en 1 ficha(s).')).toBeInTheDocument()
+      expect(within(panel).getByRole('button', { name: 'Publicar horario completo (0)' })).toBeDisabled()
+    } finally {
+      confirmacion.mockRestore()
+    }
+  })
+
+  it('no publica si se cancela y conserva el borrador si falla el servidor', async () => {
+    mockeaBase([HORARIO_BORRADOR])
+    apiPostMock.mockReset()
+    apiPostMock.mockRejectedValue(new Error('sin conexión'))
+    const confirmacion = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    try {
+      const usuario = userEvent.setup()
+      renderConProviders(<HorariosCompletos />)
+      const boton = await screen.findByRole('button', { name: 'Publicar horario completo (1)' })
+      await waitFor(() => expect(boton).toBeEnabled())
+      await usuario.click(boton)
+      expect(apiPostMock).not.toHaveBeenCalled()
+      confirmacion.mockReturnValue(true)
+      await usuario.click(boton)
+      expect(await screen.findByText('No se pudo publicar el lote. No se modificaron los horarios.')).toBeInTheDocument()
+      expect(boton).toBeEnabled()
+    } finally {
+      confirmacion.mockRestore()
+    }
+  })
+
   it('carga los horarios desde el backend y los muestra en la tabla', async () => {
     mockeaBase()
     renderConProviders(<HorariosCompletos />)
