@@ -70,8 +70,10 @@ const HORARIO_BORRADOR: Horario = {
 }
 
 const apiGetMock = vi.fn()
+const apiPatchMock = vi.fn()
 vi.mock('../../../src/services/api', () => ({
   apiGet: (...args: unknown[]) => apiGetMock(...args),
+  apiPatch: (...args: unknown[]) => apiPatchMock(...args),
   ApiError: class ApiError extends Error {},
 }))
 
@@ -180,35 +182,35 @@ describe('HorariosCompletos', () => {
 
     await usuario.type(screen.getByLabelText('Buscar'), 'Taller')
 
-    expect(screen.queryByText('Erick Granados')).not.toBeInTheDocument()
-    expect(screen.getByText('Fredy Ardila')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).queryByText('Erick Granados')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Fredy Ardila')).toBeInTheDocument()
   })
 
   it('filtra por jornada y por trimestre', async () => {
     mockeaBase([HORARIO, OTRO_HORARIO])
     const usuario = userEvent.setup()
     renderConProviders(<HorariosCompletos />)
-    await screen.findByText('Erick Granados')
-    expect(screen.getByText('Fredy Ardila')).toBeInTheDocument()
+    await within(await screen.findByRole('table')).findByText('Erick Granados')
+    expect(within(screen.getByRole('table')).getByText('Fredy Ardila')).toBeInTheDocument()
 
     await usuario.selectOptions(screen.getByLabelText('Jornada'), 'Tarde')
 
-    expect(screen.queryByText('Erick Granados')).not.toBeInTheDocument()
-    expect(screen.getByText('Fredy Ardila')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).queryByText('Erick Granados')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Fredy Ardila')).toBeInTheDocument()
 
     await usuario.selectOptions(screen.getByLabelText('Jornada'), 'Todas')
     await usuario.click(screen.getByRole('button', { name: 'Más filtros' }))
     await usuario.selectOptions(screen.getByLabelText('Período académico'), 'Trimestre 1')
 
-    expect(screen.getByText('Erick Granados')).toBeInTheDocument()
-    expect(screen.getByText('Fredy Ardila')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Erick Granados')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Fredy Ardila')).toBeInTheDocument()
   })
 
   it('sincroniza filtros, página y drawer con la URL', async () => {
     mockeaBase([HORARIO, OTRO_HORARIO])
     const usuario = userEvent.setup()
     renderConProviders(<HorariosCompletos />, ['/horarios/completos?q=Erick&jornada=manana&pagina=2'])
-    expect(await screen.findByText('Erick Granados')).toBeInTheDocument()
+    expect(await within(await screen.findByRole('table')).findByText('Erick Granados')).toBeInTheDocument()
     await usuario.click(screen.getByRole('button', { name: 'Ver detalle del horario de la ficha 3228973 B' }))
     expect(await screen.findByRole('dialog', { name: 'Horario #7' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Calendario' })).toHaveAttribute('href', expect.stringContaining('q=Erick'))
@@ -464,16 +466,13 @@ describe('HorariosCompletos', () => {
     renderConProviders(<HorariosCompletos />)
 
     await usuario.click(await screen.findByRole('button', { name: 'Ver detalle del horario de la ficha 3228973 B' }))
-    await usuario.click(screen.getByRole('tab', { name: 'Relaciones' }))
     expect(await screen.findByText('Excede el tope de horas semanales.')).toBeInTheDocument()
 
-    await usuario.click(screen.getByRole('tab', { name: 'Publicación' }))
-    await usuario.click(await screen.findByRole('button', { name: 'Despublicar' }))
+    await usuario.click(await screen.findByRole('button', { name: 'Retirar de publicación' }))
 
     expect(apiPatchMock).toHaveBeenCalledWith('/horarios/7/estado', { publicado: false })
     await waitFor(() => expect(llamadasAuditoria).toBeGreaterThanOrEqual(2))
 
-    await usuario.click(screen.getByRole('tab', { name: 'Relaciones' }))
     expect(await screen.findByText('Validación de cruces superada.')).toBeInTheDocument()
     expect(screen.queryByText('Excede el tope de horas semanales.')).not.toBeInTheDocument()
   })
