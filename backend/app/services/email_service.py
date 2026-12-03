@@ -22,8 +22,9 @@ class TransporteSMTP:
 
     def enviar(self, *, remitente: str, destinatario: str, mensaje: str) -> None:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as servidor:
-            servidor.starttls()
-            servidor.login(settings.smtp_user, settings.smtp_password)
+            if not EmailService.correo_demo_local():
+                servidor.starttls()
+                servidor.login(settings.smtp_user, settings.smtp_password)
             servidor.sendmail(remitente, [destinatario], mensaje)
 
 
@@ -141,8 +142,6 @@ class EmailService:
         mensaje["Subject"] = asunto
         mensaje.attach(MIMEText(cuerpo_texto_plano, "plain", "utf-8"))
 
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as servidor:
-            if not EmailService.correo_demo_local():
-                servidor.starttls()
-                servidor.login(settings.smtp_user, settings.smtp_password)
-            servidor.sendmail(remitente, [destinatario_email], mensaje.as_string())
+        EmailService._crear_transporte().enviar(
+            remitente=remitente, destinatario=destinatario_email, mensaje=mensaje.as_string()
+        )
