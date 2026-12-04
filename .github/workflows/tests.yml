@@ -75,7 +75,7 @@ jobs:
 
       - run: docker compose -f tests/docker-compose.postgres.yml up -d --wait
 
-      - run: pytest tests/test_real_postgres.py -v
+      - run: pytest tests/test_real_postgres.py tests/test_s6_front_contract_dayana.py -v
         env:
           SIHS_TEST_DATABASE_URL: postgresql+psycopg://sihs_test:sihs_test_only@127.0.0.1:55440/sihs_test
 
