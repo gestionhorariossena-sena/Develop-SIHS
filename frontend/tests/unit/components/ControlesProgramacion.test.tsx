@@ -25,7 +25,7 @@ describe('Controles de formulario y programación', () => {
     render(<PanelBloques bloques={[{ id: 'b1', tematica: 'Algoritmos', instructor: 'Instructor demo', ficha: '100', ambiente: 'Sala 1' }]} bloqueActivoId={null} onActivar={onActivar} onNuevo={onNuevo} onEditar={onEditar} onEliminar={onEliminar} />)
     await usuario.click(screen.getByRole('button', { name: '+ Nuevo' }))
     expect(onNuevo).toHaveBeenCalledOnce()
-    await usuario.click(screen.getByRole('button', { name: /Algoritmos Instructor demo/ }))
+    await usuario.click(screen.getByRole('button', { name: /Algoritmos/, pressed: false }))
     expect(onActivar).toHaveBeenCalledExactlyOnceWith('b1')
     await usuario.click(screen.getByRole('button', { name: 'Editar Algoritmos' }))
     expect(onEditar).toHaveBeenCalledExactlyOnceWith('b1')
