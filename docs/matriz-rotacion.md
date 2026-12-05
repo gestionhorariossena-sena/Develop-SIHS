@@ -180,9 +180,9 @@ Pendiente de medir sobre `semana-2` completa — no reemplaza la línea base de 
 
 La cobertura frontend registrada por #183 fue 78,49 % de sentencias, 67,11 % de ramas, 74,40 % de funciones y 81,47 % de líneas. Queda pendiente el PR específico para actualizar umbrales sin reducir los heredados.
 
-## Semana 6 — Integración con BD real desde cuatro ángulos (planificación)
+## Semana 6 — Integración con BD real desde cuatro ángulos
 
-> **Estado:** reparto registrado en `semana-6` (creada desde `develop` el 2026-12-02); ningún test, mutación ni revisión de S6 se considera implementado por este documento. Piso de cobertura al cerrar: **70%** en frontend y backend, sin reducir ningún umbral heredado (backend 84%; frontend 76,73% sentencias / 64,85% ramas / 73,89% funciones / 79,59% líneas).
+> **Estado:** reparto registrado en `semana-6` (creada desde `develop` el 2026-12-02); avance individual de Nicol documentado abajo; el cierre grupal todavía no se acredita. Piso de cobertura al cerrar: **70%** en frontend y backend, sin reducir ningún umbral heredado (backend 84%; frontend 76,73% sentencias / 64,85% ramas / 73,89% funciones / 79,59% líneas).
 
 ### Parte 1 — Rotar de capa y BD de pruebas
 
@@ -224,7 +224,7 @@ Con todo fusionado: medir la cobertura real de frontend y backend **sin** `SIHS_
 
 ### Entregables S6
 
-- [ ] Columna S6 de la matriz con una capa distinta a la de S5 para cada integrante
+- [x] Columna S6 de la matriz con una capa distinta a la de S5 para cada integrante
 - [ ] BD de pruebas verificada/documentada en el README (ya existe la base: `docker-compose.postgres.yml`)
 - [ ] ≥3 tests de integración por integrante, sin credenciales y con limpieza entre tests
 - [ ] Al menos un hallazgo (`500` o handler de MSW que mentía) documentado y corregido con su test
@@ -235,3 +235,10 @@ Con todo fusionado: medir la cobertura real de frontend y backend **sin** `SIHS_
 - [ ] Un solo PR final `semana-6` → `develop` que cierre la semana
 
 **Flujo igual que semanas anteriores:** rama personal desde `semana-6` → PR individual → revisión cruzada → fusión individual → (umbrales) → un solo PR de integración a `develop`. No repetir el error de dejar una rama personal sin PR por días, ni documentar un mutante sin el log real.
+
+### Nicol — avance individual verificado (2026-12-05)
+
+- Rama `test/s6-bd-nicol`, [PR #254](https://github.com/gestionhorariossena-sena/Develop-SIHS/pull/254) a `semana-6`; 27 pruebas PostgreSQL reales, rollback por caso y evidencia de mutante rojo/verde.
+- Dos corridas individuales tras recrear la BD: 27/27 en ambas. Ocho logs e [informe de cierre individual](../docs-testing/reportes/TESTS_SEMANA_6_NICOL.md).
+- CI del código `1cf649e` verde: [CI #1470](https://github.com/gestionhorariossena-sena/Develop-SIHS/actions/runs/47407197772) y [Tests #407](https://github.com/gestionhorariossena-sena/Develop-SIHS/actions/runs/47407197796). Backend 568 passed, 37 skipped, 84.34%; PostgreSQL 29/29; frontend 466/466, sentencias 80.10%, ramas 69.02%, funciones 74.76%, líneas 84.39%. No son medidas del cierre grupal.
+- Revisión de otra capa y fusión pendientes; no se marcan como cumplidos entregables de David, Dayana o Edith sin evidencia. El hallazgo de teardown no sustituye el hallazgo API/MSW requerido.

@@ -165,7 +165,7 @@ describe('AppRouter · roles por ruta', () => {
  * para no romper los links que ya apuntan a ellas (Instructores.tsx,
  * Ambientes.tsx) ni duplicar la pantalla que ya cubre las 4 perspectivas.
  */
-describe('AppRouter · redirecciones legadas de Gestionar horarios', () => {
+describe('AppRouter · compatibilidad de vistas legadas de Gestionar horarios', () => {
   const FICHA = {
     idFicha: 1, codigoFicha: '3228973 B', idPrograma: 1, idTrimestre: 1, idSede: null, sede: null,
     programa: { idPrograma: 1, codigoPrograma: 'ADSO', nombrePrograma: 'Análisis y Desarrollo de Software', nivelFormacion: 'Tecnólogo', activo: true, idCoordinacion: 1 },
@@ -185,6 +185,7 @@ describe('AppRouter · redirecciones legadas de Gestionar horarios', () => {
       if (path === '/horarios/') return Promise.resolve([])
       if (path === '/fichas/') return Promise.resolve([FICHA])
       if (path === '/usuarios/') return Promise.resolve([INSTRUCTOR])
+      if (path === '/usuarios/instructores') return Promise.resolve([INSTRUCTOR])
       if (path === '/ambientes') return Promise.resolve([AMBIENTE])
       if (path === '/sedes') return Promise.resolve([])
       if (path === '/trimestres/') return Promise.resolve([])
@@ -194,34 +195,28 @@ describe('AppRouter · redirecciones legadas de Gestionar horarios', () => {
     })
   }
 
-  it('/vista-fichas?id= redirige a Gestionar horarios en la perspectiva Por ficha, con la ficha seleccionada', async () => {
+  it('/vista-fichas?id= conserva la vista propia y selecciona ficha por ID', async () => {
     mockeaCatalogos()
     renderRuta('/vista-fichas?id=1')
 
-    expect(await screen.findByText('Gestionar horarios')).toBeInTheDocument()
-    expect(screen.queryByText('Vista por fichas')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Por ficha' })).toHaveClass('bg-primary')
-    expect(await screen.findByLabelText('Seleccionar ficha')).toHaveValue('1')
+    expect(await screen.findByRole('heading', { name: 'Vista por fichas' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Ver info →' })).toHaveAttribute('href', '/fichas?id=1')
   })
 
-  it('/vista-instructores?id= redirige a Gestionar horarios en la perspectiva Por instructor, con el instructor seleccionado', async () => {
+  it('/vista-instructores?id= conserva la vista propia y selecciona instructor por ID', async () => {
     mockeaCatalogos()
     renderRuta('/vista-instructores?id=u1')
 
-    expect(await screen.findByText('Gestionar horarios')).toBeInTheDocument()
-    expect(screen.queryByText('Vista por instructores')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Por instructor' })).toHaveClass('bg-primary')
-    expect(await screen.findByLabelText('Seleccionar instructor')).toHaveValue('u1')
+    expect(await screen.findByRole('heading', { name: 'Vista por instructores' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Ver info →' })).toHaveAttribute('href', '/instructores?id=u1')
   })
 
-  it('/vista-ambientes?id= redirige a Gestionar horarios en la perspectiva Por ambiente, con el ambiente seleccionado', async () => {
+  it('/vista-ambientes?id= conserva la vista propia y selecciona ambiente por ID', async () => {
     mockeaCatalogos()
     renderRuta('/vista-ambientes?id=1')
 
-    expect(await screen.findByText('Gestionar horarios')).toBeInTheDocument()
-    expect(screen.queryByText('Vista por ambientes')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Por ambiente' })).toHaveClass('bg-primary')
-    expect(await screen.findByLabelText('Seleccionar ambiente')).toHaveValue('1')
+    expect(await screen.findByRole('heading', { name: 'Vista por ambientes' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Ver info →' })).toHaveAttribute('href', '/ambientes?id=1')
   })
 })
 
@@ -289,24 +284,21 @@ describe('AppRouter · regresión de flujo completo de Gestionar horarios (SCRUM
     const drawer = await screen.findByRole('dialog', { name: 'Horario #7' })
 
     // Conflictos: el cruce real (no simulado) aparece en el cajón.
-    await usuario.click(within(drawer).getByRole('tab', { name: 'Relaciones' }))
     expect(await screen.findByText('Excede el tope de horas semanales.')).toBeInTheDocument()
 
     // Publicación: resolver el conflicto despublicando desde el cajón.
-    await usuario.click(within(drawer).getByRole('tab', { name: 'Publicación' }))
-    await usuario.click(await screen.findByRole('button', { name: 'Despublicar' }))
+    await usuario.click(await screen.findByRole('button', { name: 'Retirar de publicación' }))
     expect(apiPatchMock).toHaveBeenCalledWith('/horarios/7/estado', { publicado: false })
 
     // La auditoría real se vuelve a consultar sola -- el conflicto ya
     // resuelto deja de mostrarse sin recargar la pantalla.
-    await usuario.click(within(drawer).getByRole('tab', { name: 'Relaciones' }))
     await waitFor(() => expect(screen.getByText('Validación de cruces superada.')).toBeInTheDocument())
 
     // Cambiar de perspectiva desde el cajón no descarta el filtro de texto
     // que ya estaba en la URL al entrar.
     await usuario.click(within(drawer).getByRole('link', { name: 'Ver horario por ficha →' }))
 
-    expect(await screen.findByRole('button', { name: 'Por ficha' })).toHaveClass('bg-primary')
+    expect(await screen.findByRole('button', { name: 'Por ficha' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('link', { name: 'Calendario' })).toHaveAttribute('href', expect.stringContaining('q=Erick'))
   })
 })

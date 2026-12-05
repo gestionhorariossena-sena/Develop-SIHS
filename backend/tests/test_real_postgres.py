@@ -38,6 +38,24 @@ DATABASE_URL_ENV = "SIHS_TEST_DATABASE_URL"
 EXPECTED_DATABASE_URL = "postgresql+psycopg://sihs_test:sihs_test_only@127.0.0.1:55440/sihs_test"
 
 
+def _limpiar_tablas_pg(engine):
+    """Borra juntas las tablas del modelo en la BD desechable ya validada.
+
+    PostgreSQL admite dependencias circulares dentro de un mismo DROP TABLE.
+    No usamos CASCADE: una dependencia externa al conjunto debe producir error
+    en vez de eliminar objetos ajenos. Los tipos enum permanecen disponibles
+    para create_all(checkfirst=True) y no contienen datos de los tests.
+    """
+    preparer = engine.dialect.identifier_preparer
+    tablas = ", ".join(
+        f"{preparer.quote_schema(tabla.schema or 'public')}.{preparer.quote(tabla.name)}"
+        for tabla in Base.metadata.tables.values()
+    )
+    if tablas:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(f"DROP TABLE IF EXISTS {tablas}")
+
+
 @pytest.fixture(scope="module")
 def pg_sessions():
     database_url = os.environ.get(DATABASE_URL_ENV)
@@ -66,7 +84,7 @@ def pg_sessions():
         assert connection.dialect.name == "postgresql"
         assert connection.scalar(text("SELECT current_database()")) == "sihs_test"
 
-    Base.metadata.drop_all(bind=engine)
+    _limpiar_tablas_pg(engine)
     with engine.begin() as connection:
         connection.execute(text(
             "DO $$ BEGIN CREATE TYPE tipo_sede AS ENUM "
@@ -83,8 +101,10 @@ def pg_sessions():
         yield sessions
     finally:
         app.dependency_overrides.pop(get_db, None)
-        Base.metadata.drop_all(bind=engine)
-        engine.dispose()
+        try:
+            _limpiar_tablas_pg(engine)
+        finally:
+            engine.dispose()
 
 
 @pytest.fixture()

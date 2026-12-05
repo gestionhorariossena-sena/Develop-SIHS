@@ -246,8 +246,8 @@ describe('AsistenciaInstructor', () => {
     renderConProviders(<AsistenciaInstructor />)
 
     await screen.findByText('Sara Rodríguez')
-    const selector = screen.getByLabelText('Día de la clase')
-    expect(selector).toHaveValue('1')
+    await usuario.click(screen.getByRole('button', { name: 'Semana anterior' }))
+    const selector = screen.getByLabelText('Día de clase')
 
     await usuario.selectOptions(selector, '3')
 

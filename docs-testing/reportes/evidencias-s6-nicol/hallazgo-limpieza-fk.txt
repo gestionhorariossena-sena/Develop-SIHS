@@ -1,0 +1,365 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.6.0 -- /home/nicol/Dev/Proyectos/SIHS-Testing-S6/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/nicol/Dev/Proyectos/SIHS-Testing-S6/backend
+plugins: anyio-4.14.2, cov-7.0.0
+collecting ... collected 27 items
+
+tests/test_s6_bd_nicol.py::test_crud_y_dias PASSED                       [  3%]
+tests/test_s6_bd_nicol.py::test_operaciones_sin_commit PASSED            [  7%]
+tests/test_s6_bd_nicol.py::test_filtros_y_relaciones PASSED              [ 11%]
+tests/test_s6_bd_nicol.py::test_solapes_join_filtros_y_orden PASSED      [ 14%]
+tests/test_s6_bd_nicol.py::test_resultados_repetidos PASSED              [ 18%]
+tests/test_s6_bd_nicol.py::test_not_null[horaInicio] PASSED              [ 22%]
+tests/test_s6_bd_nicol.py::test_not_null[horaFin] PASSED                 [ 25%]
+tests/test_s6_bd_nicol.py::test_not_null[idJornada] PASSED               [ 29%]
+tests/test_s6_bd_nicol.py::test_not_null[idTrimestre] PASSED             [ 33%]
+tests/test_s6_bd_nicol.py::test_not_null[idAmbiente] PASSED              [ 37%]
+tests/test_s6_bd_nicol.py::test_not_null[idInstructor] PASSED            [ 40%]
+tests/test_s6_bd_nicol.py::test_not_null[idFicha] PASSED                 [ 44%]
+tests/test_s6_bd_nicol.py::test_not_null[idResultado] PASSED             [ 48%]
+tests/test_s6_bd_nicol.py::test_not_null[fechaCreacion] PASSED           [ 51%]
+tests/test_s6_bd_nicol.py::test_not_null[fechaModificacion] PASSED       [ 55%]
+tests/test_s6_bd_nicol.py::test_not_null[activo] PASSED                  [ 59%]
+tests/test_s6_bd_nicol.py::test_not_null[publicado] PASSED               [ 62%]
+tests/test_s6_bd_nicol.py::test_fk[idJornada-Jornada-idJornada] PASSED   [ 66%]
+tests/test_s6_bd_nicol.py::test_fk[idTrimestre-Trimestre-idTrimestre] PASSED [ 70%]
+tests/test_s6_bd_nicol.py::test_fk[idAmbiente-Ambiente-id] PASSED        [ 74%]
+tests/test_s6_bd_nicol.py::test_fk[idFicha-Ficha-idFicha] PASSED         [ 77%]
+tests/test_s6_bd_nicol.py::test_fk[idResultado-ResultadoAprendizaje-idResultado] PASSED [ 81%]
+tests/test_s6_bd_nicol.py::test_fk[idInstructor-Usuario-idUsuario] PASSED [ 85%]
+tests/test_s6_bd_nicol.py::test_check_horas[fin0] PASSED                 [ 88%]
+tests/test_s6_bd_nicol.py::test_check_horas[fin1] PASSED                 [ 92%]
+tests/test_s6_bd_nicol.py::test_unique_horario_dia PASSED                [ 96%]
+tests/test_s6_bd_nicol.py::test_longitud_y_unique_ficha PASSED           [100%]
+tests/test_s6_bd_nicol.py::test_longitud_y_unique_ficha ERROR            [100%]
+
+==================================== ERRORS ====================================
+______________ ERROR at teardown of test_longitud_y_unique_ficha _______________
+
+tables = [Table('usuario_especialidad', MetaData(), Column('idUsuario', UUID(), ForeignKey('usuarios.idUsuario'), table=<usuari...dRol', Integer(), ForeignKey('roles.idRol'), table=<usuario_rol>, primary_key=True, nullable=False), schema=None), ...]
+filter_fn = <function SchemaDropper.visit_metadata.<locals>.<lambda> at 0x7fa5781dd6f0>
+extra_dependencies = None, _warn_for_cycles = False
+
+    @util.preload_module("sqlalchemy.sql.schema")
+    def sort_tables_and_constraints(
+        tables, filter_fn=None, extra_dependencies=None, _warn_for_cycles=False
+    ):
+        """Sort a collection of :class:`_schema.Table`  /
+        :class:`_schema.ForeignKeyConstraint`
+        objects.
+    
+        This is a dependency-ordered sort which will emit tuples of
+        ``(Table, [ForeignKeyConstraint, ...])`` such that each
+        :class:`_schema.Table` follows its dependent :class:`_schema.Table`
+        objects.
+        Remaining :class:`_schema.ForeignKeyConstraint`
+        objects that are separate due to
+        dependency rules not satisfied by the sort are emitted afterwards
+        as ``(None, [ForeignKeyConstraint ...])``.
+    
+        Tables are dependent on another based on the presence of
+        :class:`_schema.ForeignKeyConstraint` objects, explicit dependencies
+        added by :meth:`_schema.Table.add_is_dependent_on`,
+        as well as dependencies
+        stated here using the :paramref:`~.sort_tables_and_constraints.skip_fn`
+        and/or :paramref:`~.sort_tables_and_constraints.extra_dependencies`
+        parameters.
+    
+        :param tables: a sequence of :class:`_schema.Table` objects.
+    
+        :param filter_fn: optional callable which will be passed a
+         :class:`_schema.ForeignKeyConstraint` object,
+         and returns a value based on
+         whether this constraint should definitely be included or excluded as
+         an inline constraint, or neither.   If it returns False, the constraint
+         will definitely be included as a dependency that cannot be subject
+         to ALTER; if True, it will **only** be included as an ALTER result at
+         the end.   Returning None means the constraint is included in the
+         table-based result unless it is detected as part of a dependency cycle.
+    
+        :param extra_dependencies: a sequence of 2-tuples of tables which will
+         also be considered as dependent on each other.
+    
+        .. seealso::
+    
+            :func:`.sort_tables`
+    
+    
+        """
+        Table = util.preloaded.sql_schema.Table
+    
+        fixed_dependencies = set()
+        mutable_dependencies = set()
+    
+        if extra_dependencies is not None:
+            fixed_dependencies.update(extra_dependencies)
+    
+        remaining_fkcs = set()
+        for table in tables:
+            for fkc in table.foreign_key_constraints:
+                if fkc.use_alter is True:
+                    remaining_fkcs.add(fkc)
+                    continue
+    
+                if filter_fn:
+                    filtered = filter_fn(fkc)
+    
+                    if filtered is True:
+                        remaining_fkcs.add(fkc)
+                        continue
+    
+                dependent_on = fkc.referred_table
+                if dependent_on is not table:
+                    mutable_dependencies.add((dependent_on, table))
+    
+            if isinstance(table._creator_ddl, _TableViaSelect):
+                selectable = table._creator_ddl.selectable
+                for selected_table in sql_util.find_tables(
+                    selectable,
+                    check_columns=True,
+                    include_aliases=True,
+                    include_joins=True,
+                    include_selects=True,
+                    include_crud=True,
+                ):
+                    if (
+                        isinstance(selected_table, Table)
+                        and selected_table.metadata is table.metadata
+                    ):
+                        fixed_dependencies.add((selected_table, table))
+    
+            fixed_dependencies.update(
+                (parent, table) for parent in table._extra_dependencies
+            )
+    
+        try:
+>           candidate_sort = list(
+                topological.sort(
+                    fixed_dependencies.union(mutable_dependencies),
+                    tables,
+                )
+            )
+
+.venv/lib/python3.14/site-packages/sqlalchemy/sql/ddl.py:1921: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.14/site-packages/sqlalchemy/util/topological.py:73: in sort
+    for set_ in sort_as_subsets(tuples, allitems):
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tuples = {(Table('horarios', MetaData(), Column('idHorario', Integer(), table=<horarios>, primary_key=True, nullable=False), Co...umn('idAdminResolvio', UUID(), ForeignKey('usuarios.idUsuario'), table=<solicitud_cambio_horario>), schema=None)), ...}
+allitems = [Table('usuario_especialidad', MetaData(), Column('idUsuario', UUID(), ForeignKey('usuarios.idUsuario'), table=<usuari...dRol', Integer(), ForeignKey('roles.idRol'), table=<usuario_rol>, primary_key=True, nullable=False), schema=None), ...]
+
+    def sort_as_subsets(
+        tuples: Collection[Tuple[_T, _T]], allitems: Collection[_T]
+    ) -> Iterator[Sequence[_T]]:
+        edges: DefaultDict[_T, Set[_T]] = util.defaultdict(set)
+        for parent, child in tuples:
+            edges[child].add(parent)
+    
+        todo = list(allitems)
+        todo_set = set(allitems)
+    
+        while todo_set:
+            output = []
+            for node in todo:
+                if todo_set.isdisjoint(edges[node]):
+                    output.append(node)
+    
+            if not output:
+>               raise CircularDependencyError(
+                    "Circular dependency detected.",
+                    find_cycles(tuples, allitems),
+                    _gen_edges(edges),
+                )
+E               sqlalchemy.exc.CircularDependencyError: Circular dependency detected. (Table('usuarios', MetaData(), Column('idUsuario', UUID(), table=<usuarios>, primary_key=True, nullable=False), Column('nombre', String(length=100), table=<usuarios>, nullable=False), Column('email', String(length=100), table=<usuarios>, nullable=False), Column('numeroDocumento', String(length=30), table=<usuarios>), Column('idLoteImportacionInstructor', UUID(), ForeignKey('lotes_importacion_instructores.idLote'), table=<usuarios>), Column('creadoAuthPorLote', Boolean(), table=<usuarios>, nullable=False, server_default=DefaultClause(<sqlalchemy.sql.elements.False_ object at 0x7fa59819c980>, for_update=False)), Column('debeCambiarClave', Boolean(), table=<usuarios>, nullable=False, server_default=DefaultClause(<sqlalchemy.sql.elements.False_ object at 0x7fa59819c980>, for_update=False)), Column('estado', Enum('activo', 'inactivo', name='estado_usuario'), table=<usuarios>, default=ScalarElementColumnDefault('activo')), Column('fechaRegistro', DateTime(timezone=True), table=<usuarios>, server_default=DefaultClause(<sqlalchemy.sql.functions.now at 0x7fa595e91940; now>, for_update=False)), Column('tipoContrato', String(length=20), table=<usuarios>), Column('horasContratadasSemana', Integer(), table=<usuarios>), Column('codigoInstructor', String(length=20), table=<usuarios>), Column('idTrimestre', Integer(), ForeignKey('trimestres.idTrimestre'), table=<usuarios>), Column('sigla', String(length=10), table=<usuarios>), Column('preferenciaTema', String(length=10), table=<usuarios>), schema=None), Table('lotes_importacion_instructores', MetaData(), Column('idLote', UUID(), table=<lotes_importacion_instructores>, primary_key=True, nullable=False, default=CallableColumnDefault(<function uuid4 at 0x7fa5951822a0>)), Column('idAdministrador', UUID(), ForeignKey('usuarios.idUsuario'), table=<lotes_importacion_instructores>), Column('fechaCreacion', DateTime(timezone=True), table=<lotes_importacion_instructores>, nullable=False, server_default=DefaultClause(<sqlalchemy.sql.functions.now at 0x7fa595714380; now>, for_update=False)), schema=None))
+
+.venv/lib/python3.14/site-packages/sqlalchemy/util/topological.py:47: CircularDependencyError
+
+During handling of the above exception, another exception occurred:
+
+self = <sqlalchemy.sql.ddl.SchemaDropper object at 0x7fa578238050>
+metadata = MetaData()
+
+    def visit_metadata(self, metadata):
+        tables = self._update_effective_tables(metadata)
+    
+        try:
+            unsorted_tables = [t for t in tables if self._can_drop_table(t)]
+            collection = list(
+                reversed(
+>                   sort_tables_and_constraints(
+                        unsorted_tables,
+                        filter_fn=lambda constraint: (
+                            False
+                            if not self.dialect.supports_alter
+                            or constraint.name is None
+                            else None
+                        ),
+                    )
+                )
+            )
+
+.venv/lib/python3.14/site-packages/sqlalchemy/sql/ddl.py:1583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.14/site-packages/sqlalchemy/sql/ddl.py:1952: in sort_tables_and_constraints
+    candidate_sort = list(
+.venv/lib/python3.14/site-packages/sqlalchemy/util/topological.py:73: in sort
+    for set_ in sort_as_subsets(tuples, allitems):
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tuples = {(Table('horarios', MetaData(), Column('idHorario', Integer(), table=<horarios>, primary_key=True, nullable=False), Co...umn('idAdminResolvio', UUID(), ForeignKey('usuarios.idUsuario'), table=<solicitud_cambio_horario>), schema=None)), ...}
+allitems = [Table('usuario_especialidad', MetaData(), Column('idUsuario', UUID(), ForeignKey('usuarios.idUsuario'), table=<usuari...dRol', Integer(), ForeignKey('roles.idRol'), table=<usuario_rol>, primary_key=True, nullable=False), schema=None), ...]
+
+    def sort_as_subsets(
+        tuples: Collection[Tuple[_T, _T]], allitems: Collection[_T]
+    ) -> Iterator[Sequence[_T]]:
+        edges: DefaultDict[_T, Set[_T]] = util.defaultdict(set)
+        for parent, child in tuples:
+            edges[child].add(parent)
+    
+        todo = list(allitems)
+        todo_set = set(allitems)
+    
+        while todo_set:
+            output = []
+            for node in todo:
+                if todo_set.isdisjoint(edges[node]):
+                    output.append(node)
+    
+            if not output:
+>               raise CircularDependencyError(
+                    "Circular dependency detected.",
+                    find_cycles(tuples, allitems),
+                    _gen_edges(edges),
+                )
+E               sqlalchemy.exc.CircularDependencyError: Circular dependency detected. (Table('usuarios', MetaData(), Column('idUsuario', UUID(), table=<usuarios>, primary_key=True, nullable=False), Column('nombre', String(length=100), table=<usuarios>, nullable=False), Column('email', String(length=100), table=<usuarios>, nullable=False), Column('numeroDocumento', String(length=30), table=<usuarios>), Column('idLoteImportacionInstructor', UUID(), ForeignKey('lotes_importacion_instructores.idLote'), table=<usuarios>), Column('creadoAuthPorLote', Boolean(), table=<usuarios>, nullable=False, server_default=DefaultClause(<sqlalchemy.sql.elements.False_ object at 0x7fa59819c980>, for_update=False)), Column('debeCambiarClave', Boolean(), table=<usuarios>, nullable=False, server_default=DefaultClause(<sqlalchemy.sql.elements.False_ object at 0x7fa59819c980>, for_update=False)), Column('estado', Enum('activo', 'inactivo', name='estado_usuario'), table=<usuarios>, default=ScalarElementColumnDefault('activo')), Column('fechaRegistro', DateTime(timezone=True), table=<usuarios>, server_default=DefaultClause(<sqlalchemy.sql.functions.now at 0x7fa595e91940; now>, for_update=False)), Column('tipoContrato', String(length=20), table=<usuarios>), Column('horasContratadasSemana', Integer(), table=<usuarios>), Column('codigoInstructor', String(length=20), table=<usuarios>), Column('idTrimestre', Integer(), ForeignKey('trimestres.idTrimestre'), table=<usuarios>), Column('sigla', String(length=10), table=<usuarios>), Column('preferenciaTema', String(length=10), table=<usuarios>), schema=None), Table('lotes_importacion_instructores', MetaData(), Column('idLote', UUID(), table=<lotes_importacion_instructores>, primary_key=True, nullable=False, default=CallableColumnDefault(<function uuid4 at 0x7fa5951822a0>)), Column('idAdministrador', UUID(), ForeignKey('usuarios.idUsuario'), table=<lotes_importacion_instructores>), Column('fechaCreacion', DateTime(timezone=True), table=<lotes_importacion_instructores>, nullable=False, server_default=DefaultClause(<sqlalchemy.sql.functions.now at 0x7fa595714380; now>, for_update=False)), schema=None))
+
+.venv/lib/python3.14/site-packages/sqlalchemy/util/topological.py:47: CircularDependencyError
+
+The above exception was the direct cause of the following exception:
+
+    @pytest.fixture(scope="module")
+    def pg_sessions():
+        database_url = os.environ.get(DATABASE_URL_ENV)
+        if not database_url:
+            pytest.skip(f"arranca backend/tests/docker-compose.postgres.yml y define {DATABASE_URL_ENV}")
+    
+        parsed_url = make_url(database_url)
+        expected_url = make_url(EXPECTED_DATABASE_URL)
+        assert parsed_url.drivername == expected_url.drivername, "solo se admite PostgreSQL mediante psycopg"
+        assert parsed_url.username == expected_url.username and parsed_url.password == expected_url.password, (
+            "la suite solo admite las credenciales locales desechables de docker-compose.postgres.yml"
+        )
+        assert parsed_url.host == expected_url.host and parsed_url.port == expected_url.port, (
+            "la suite solo admite la instancia local del puerto 55440"
+        )
+        assert parsed_url.database == expected_url.database, "se rechaza cualquier base distinta de sihs_test"
+    
+        engine = create_engine(
+            database_url,
+            connect_args={"client_encoding": "utf8", "prepare_threshold": None},
+            pool_pre_ping=True,
+        )
+        sessions = sessionmaker(autocommit=False, autoflush=False, bind=engine, expire_on_commit=False)
+    
+        with engine.connect() as connection:
+            assert connection.dialect.name == "postgresql"
+            assert connection.scalar(text("SELECT current_database()")) == "sihs_test"
+    
+        Base.metadata.drop_all(bind=engine)
+        with engine.begin() as connection:
+            connection.execute(text(
+                "DO $$ BEGIN CREATE TYPE tipo_sede AS ENUM "
+                "('principal', 'secundaria', 'alterna'); "
+                "EXCEPTION WHEN duplicate_object THEN NULL; END $$"
+            ))
+            connection.execute(text(
+                "DO $$ BEGIN CREATE TYPE estado_trimestre AS ENUM "
+                "('planeado', 'activo', 'finalizado'); "
+                "EXCEPTION WHEN duplicate_object THEN NULL; END $$"
+            ))
+        Base.metadata.create_all(bind=engine)
+        try:
+            yield sessions
+        finally:
+            app.dependency_overrides.pop(get_db, None)
+>           Base.metadata.drop_all(bind=engine)
+
+tests/test_real_postgres.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.14/site-packages/sqlalchemy/sql/schema.py:6794: in drop_all
+    bind._run_ddl_visitor(
+.venv/lib/python3.14/site-packages/sqlalchemy/engine/base.py:3254: in _run_ddl_visitor
+    conn._run_ddl_visitor(visitorcallable, element, **kwargs)
+.venv/lib/python3.14/site-packages/sqlalchemy/engine/base.py:2455: in _run_ddl_visitor
+    ).traverse_single(element)
+      ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/sqlalchemy/sql/visitors.py:650: in traverse_single
+    return meth(obj, **kw)
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <sqlalchemy.sql.ddl.SchemaDropper object at 0x7fa578238050>
+metadata = MetaData()
+
+    def visit_metadata(self, metadata):
+        tables = self._update_effective_tables(metadata)
+    
+        try:
+            unsorted_tables = [t for t in tables if self._can_drop_table(t)]
+            collection = list(
+                reversed(
+                    sort_tables_and_constraints(
+                        unsorted_tables,
+                        filter_fn=lambda constraint: (
+                            False
+                            if not self.dialect.supports_alter
+                            or constraint.name is None
+                            else None
+                        ),
+                    )
+                )
+            )
+        except exc.CircularDependencyError as err2:
+            if not self.dialect.supports_alter:
+                util.warn(
+                    "Can't sort tables for DROP; an "
+                    "unresolvable foreign key "
+                    "dependency exists between tables: %s; and backend does "
+                    "not support ALTER.  To restore at least a partial sort, "
+                    "apply use_alter=True to ForeignKey and "
+                    "ForeignKeyConstraint "
+                    "objects involved in the cycle to mark these as known "
+                    "cycles that will be ignored."
+                    % (", ".join(sorted([t.fullname for t in err2.cycles])))
+                )
+                collection = [(t, ()) for t in unsorted_tables]
+            else:
+>               raise exc.CircularDependencyError(
+                    err2.args[0],
+                    err2.cycles,
+                    err2.edges,
+                    msg="Can't sort tables for DROP; an "
+                    "unresolvable foreign key "
+                    "dependency exists between tables: %s.  Please ensure "
+                    "that the ForeignKey and ForeignKeyConstraint objects "
+                    "involved in the cycle have "
+                    "names so that they can be dropped using "
+                    "DROP CONSTRAINT."
+                    % (", ".join(sorted([t.fullname for t in err2.cycles]))),
+                ) from err2
+E               sqlalchemy.exc.CircularDependencyError: Can't sort tables for DROP; an unresolvable foreign key dependency exists between tables: lotes_importacion_instructores, usuarios.  Please ensure that the ForeignKey and ForeignKeyConstraint objects involved in the cycle have names so that they can be dropped using DROP CONSTRAINT.
+
+.venv/lib/python3.14/site-packages/sqlalchemy/sql/ddl.py:1609: CircularDependencyError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/nicol/Dev/Proyectos/SIHS-Testing-S6/backend/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR tests/test_s6_bd_nicol.py::test_longitud_y_unique_ficha - sqlalchemy.ex...
+==================== 27 passed, 1 warning, 1 error in 3.45s ====================

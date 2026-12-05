@@ -8,7 +8,7 @@ import { indexarPorFicha, opcionesInstructor } from '../components/horario/index
 import { SeccionAmbientesAsignados, SeccionTemasQueDicta } from '../components/relacionados/SeccionesInstructor'
 import { SeccionInstructoresAsignados } from '../components/relacionados/SeccionesFicha'
 import { ImportarArchivo, type ColumnaImportar } from '../components/ImportarArchivo'
-import { apiGet, apiPost, apiPut, ApiError } from '../services/api'
+import { apiDelete, apiGet, apiPost, apiPut, ApiError } from '../services/api'
 import type { DiaSemana, Ficha, Horario, Programa, Sede, Trimestre, Usuario } from '../types/api'
 import type { FilaCsv } from '../utils/csv'
 
@@ -73,6 +73,59 @@ function iconoEtapa(etapa: Etapa) {
   if (etapa === 'Finalizada') return 'task_alt'
   if (etapa === 'Por iniciar') return 'schedule'
   return 'help'
+}
+
+type AnalisisBorradoFicha = {
+  accion: 'bloqueado' | 'eliminar_borradores_y_entidad' | 'eliminar_entidad'
+  dependencias: { horariosPublicados: number; horariosBorrador: number; asistencias: number; vinculosFicha: number }
+}
+
+function BorradoSeguroFicha({ ficha, onEliminada }: { ficha: Ficha; onEliminada: () => void }) {
+  const [analisis, setAnalisis] = useState<AnalisisBorradoFicha | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const ruta = `/eliminacion-segura/ficha/${ficha.idFicha}`
+
+  async function previsualizar() {
+    setOcupado(true)
+    setError(null)
+    setAnalisis(null)
+    try {
+      setAnalisis(await apiGet<AnalisisBorradoFicha>(ruta))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'No se pudo analizar la eliminación.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function confirmar() {
+    if (!analisis || analisis.accion === 'bloqueado' || ocupado) return
+    setOcupado(true)
+    setError(null)
+    try {
+      await apiDelete(ruta)
+      onEliminada()
+    } catch (err) {
+      setAnalisis(null)
+      setError(err instanceof ApiError ? err.message : 'No se pudo eliminar la ficha.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  return <div className="space-y-2 rounded-xl border border-outline p-3">
+    <button type="button" disabled={ocupado} onClick={() => void previsualizar()} className="w-full rounded-lg border border-error px-3 py-2 text-sm font-semibold text-error">Eliminar ficha {ficha.codigoFicha}</button>
+    {error && <p role="alert" className="text-sm text-error">{error}</p>}
+    {analisis && <>
+      <p className="text-sm">Horarios publicados: {analisis.dependencias.horariosPublicados} · Borradores: {analisis.dependencias.horariosBorrador} · Asistencias: {analisis.dependencias.asistencias} · Vínculos: {analisis.dependencias.vinculosFicha}</p>
+      {analisis.accion === 'bloqueado' ? <p role="status">No se puede eliminar: existe historial publicado o asistencias.</p> : <>
+        <p className="text-sm">Se eliminará la ficha y sus vínculos y borradores indicados. Esta acción no se puede deshacer.</p>
+        <button type="button" disabled={ocupado} onClick={() => void confirmar()} className="rounded-lg bg-error px-3 py-2 text-sm font-semibold text-on-error">Confirmar eliminación</button>
+      </>}
+      <button type="button" disabled={ocupado} onClick={() => setAnalisis(null)} className="ml-2 rounded-lg border border-outline px-3 py-2 text-sm">Cancelar</button>
+    </>}
+  </div>
 }
 
 export function Fichas() {
@@ -542,7 +595,7 @@ export function Fichas() {
             </>
           ))}
 
-          {pestanaDrawer === 'acciones' && <div className="space-y-3"><Link to="/horarios/nuevo" className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-on-primary-container"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit_calendar</span>Abrir en Crear horario</Link>{puedeGestionar && <button type="button" onClick={() => abrirEditar(seleccionada)} className="w-full rounded-xl border border-outline px-4 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface dark:border-slate-700 dark:text-slate-200">Editar ficha</button>}<button type="button" disabled title="El detalle completo estará disponible en una fase posterior" className="w-full rounded-xl border border-outline px-4 py-2.5 text-sm font-semibold text-on-surface-variant/60">Abrir detalle completo</button></div>}
+          {pestanaDrawer === 'acciones' && <div className="space-y-3"><Link to="/horarios/nuevo" className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-on-primary-container"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit_calendar</span>Abrir en Crear horario</Link>{puedeGestionar && <button type="button" onClick={() => abrirEditar(seleccionada)} className="w-full rounded-xl border border-outline px-4 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface dark:border-slate-700 dark:text-slate-200">Editar ficha</button>}<button type="button" disabled title="El detalle completo estará disponible en una fase posterior" className="w-full rounded-xl border border-outline px-4 py-2.5 text-sm font-semibold text-on-surface-variant/60">Abrir detalle completo</button>{puedeGestionar && <BorradoSeguroFicha key={seleccionada.idFicha} ficha={seleccionada} onEliminada={() => { setFichas((actuales) => actuales.filter((ficha) => ficha.idFicha !== seleccionada.idFicha)); setTodosLosHorarios((actuales) => actuales.filter((horario) => horario.idFicha !== seleccionada.idFicha)); setSeleccionada((actual) => actual?.idFicha === seleccionada.idFicha ? null : actual) }} />}</div>}
         </DrawerRelacionados>
       )}
     </AppShell>

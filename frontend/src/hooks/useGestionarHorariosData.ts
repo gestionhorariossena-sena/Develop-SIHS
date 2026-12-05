@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiGet, ApiError } from '../services/api'
 import type { Ambiente, AuditoriaCrucesResponse, DiaSemana, Ficha, Horario, Sede, Trimestre, Usuario } from '../types/api'
 
@@ -9,23 +9,28 @@ const VACIO: GestionarHorariosData = { horarios: [], fichas: [], instructores: [
 export function useGestionarHorariosData(): GestionarHorariosData {
   const [datos, setDatos] = useState<GestionarHorariosData>(VACIO)
 
+  const montado = useRef(false)
+  const solicitudAuditoria = useRef(0)
+
   // Trae la auditoría real y la aplica al estado -- lo usa tanto el efecto
   // de montaje como `recargarAuditoria`. No toca `cargandoAuditoria` antes
   // de pedirla: quien llama decide si corresponde mostrar "cargando" (ver
   // `recargarAuditoria` más abajo); llamarlo acá sería un setState síncrono
   // dentro del cuerpo del efecto de montaje.
   function obtenerAuditoria(activo: () => boolean) {
+    const solicitud = ++solicitudAuditoria.current
     apiGet<AuditoriaCrucesResponse>('/horarios/auditoria-cruces')
       .then((auditoria) => {
-        if (activo()) setDatos((anterior) => ({ ...anterior, auditoria, cargandoAuditoria: false }))
+        if (activo() && solicitud === solicitudAuditoria.current) setDatos((anterior) => ({ ...anterior, auditoria, cargandoAuditoria: false, errorAuditoria: null }))
       })
       .catch((causa: unknown) => {
-        if (activo()) setDatos((anterior) => ({ ...anterior, cargandoAuditoria: false, errorAuditoria: causa instanceof ApiError ? causa.message : 'No se pudo consultar la auditoría de conflictos.' }))
+        if (activo() && solicitud === solicitudAuditoria.current) setDatos((anterior) => ({ ...anterior, cargandoAuditoria: false, errorAuditoria: causa instanceof ApiError ? causa.message : 'No se pudo consultar la auditoría de conflictos.' }))
       })
   }
 
   useEffect(() => {
     let activo = true
+    montado.current = true
     const recursos = [['horarios', apiGet<Horario[]>('/horarios/')], ['fichas', apiGet<Ficha[]>('/fichas/')], ['instructores', apiGet<Usuario[]>('/usuarios/')], ['ambientes', apiGet<Ambiente[]>('/ambientes')], ['sedes', apiGet<Sede[]>('/sedes')], ['períodos académicos', apiGet<Trimestre[]>('/trimestres/')], ['días de semana', apiGet<DiaSemana[]>('/dias-semana/')]] as const
     const solicitudes = recursos.map(([, solicitud]) => solicitud)
     Promise.allSettled(solicitudes).then((resultados) => {
@@ -40,13 +45,14 @@ export function useGestionarHorariosData(): GestionarHorariosData {
     // independiente de los catálogos: si tarda o falla, la gestión de
     // bloques sigue disponible.
     obtenerAuditoria(() => activo)
-    return () => { activo = false }
+    return () => { activo = false; montado.current = false }
   }, [])
   return {
     ...datos,
-    actualizarHorario: (actualizado) => setDatos((anterior) => ({
-      ...anterior, horarios: anterior.horarios.map((horario) => horario.idHorario === actualizado.idHorario ? actualizado : horario),
-    })),
+    actualizarHorario: (actualizado) => {
+      setDatos((anterior) => ({ ...anterior, cargandoAuditoria: true, errorAuditoria: null, horarios: anterior.horarios.map((horario) => horario.idHorario === actualizado.idHorario ? actualizado : horario) }))
+      obtenerAuditoria(() => montado.current)
+    },
     marcarLotePublicado: (idTrimestre, idInstructor) => setDatos((anterior) => ({
       ...anterior,
       horarios: anterior.horarios.map((horario) =>

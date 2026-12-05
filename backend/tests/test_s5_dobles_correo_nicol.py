@@ -50,18 +50,19 @@ def test_credencial_usa_spy_y_entrega_mensaje_con_contrato_real(monkeypatch):
     texto = _texto(kwargs["mensaje"])
     assert "María Prueba" in texto
     assert "temporal-s5-123" in texto
-    assert "48 horas" in texto
+    assert "al iniciar sesión por primera vez" in texto
 
 
 def test_sin_configuracion_no_usa_el_transporte(monkeypatch):
     # MOCK estricto: confirma ausencia de interacciones con dependencia externa.
+    monkeypatch.setattr(settings, "app_env", "development")
     monkeypatch.setattr(settings, "smtp_user", "")
     monkeypatch.setattr(settings, "smtp_password", "")
     transporte = Mock(spec=["enviar"])
     fabrica = Mock(return_value=transporte)
     monkeypatch.setattr(EmailService, "_crear_transporte", staticmethod(fabrica))
 
-    with pytest.raises(SmtpNoConfiguradoError, match="SMTP_USER/SMTP_PASSWORD"):
+    with pytest.raises(SmtpNoConfiguradoError, match="No se ha configurado SMTP"):
         EmailService.enviar_credencial_temporal(
             destinatario_email="aprendiz@example.test",
             destinatario_nombre="Aprendiz",

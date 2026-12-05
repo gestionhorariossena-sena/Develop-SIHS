@@ -77,6 +77,8 @@ def _generar_con_aprendices(db_session, *, id_trimestre, ids_ficha, jornada):
 def test_generar_propuesta_no_programa_fichas_sin_aprendices(db_session):
     _crear_tablas_extra(db_session)
     _catalogo_base(db_session, id_ficha=100)
+    db_session.add(Usuario(idUsuario=uuid.uuid4(), nombre="Instructor", email="instructor@example.test", tipoContrato="contratista", estado="activo"))
+    db_session.commit()
     resultado = generar_propuesta(db_session, id_trimestre=1, ids_ficha=[100], jornada="MAÑANA")
     assert resultado.bloques == []
     assert resultado.factible is False
