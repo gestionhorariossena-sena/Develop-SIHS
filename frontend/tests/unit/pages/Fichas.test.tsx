@@ -91,7 +91,7 @@ function mockeaFichasConHorarios(fichas: unknown, todosLosHorarios: Horario[] = 
 }
 
 describe('Fichas', () => {
-  beforeEach(() => { apiGetMock.mockClear() })
+  beforeEach(() => { apiGetMock.mockClear(); apiDeleteMock.mockClear() })
   it('abre la creación con el programa seleccionado desde su detalle', async () => {
     mockeaFichasYPerfil(FICHAS)
     renderConProviders(<Fichas />, ['/fichas?crear=1&idPrograma=1'])
@@ -491,6 +491,72 @@ describe('Fichas', () => {
       await usuario.click(within(panel).getByRole('tab', { name: 'Acciones' }))
 
       expect(within(panel).queryByRole('button', { name: /Eliminar ficha/ })).not.toBeInTheDocument()
+    })
+
+    it('un Administrador puede completar el borrado cuando no hay nada bloqueando', async () => {
+      mockeaFichasConHorarios(FICHAS)
+      apiGetMock.mockImplementation((path: string) => {
+        if (path === '/fichas/') return Promise.resolve(FICHAS)
+        if (path === '/fichas/1/horarios') return Promise.resolve(HORARIOS)
+        if (path === '/dias-semana/') return Promise.resolve(DIAS)
+        if (path === '/horarios/') return Promise.resolve(HORARIOS)
+        if (path === '/usuarios/me') return Promise.resolve(PERFIL_ADMIN)
+        if (path === '/eliminacion-segura/ficha/1') {
+          return Promise.resolve({
+            tipo: 'ficha', id: '1',
+            dependencias: { horariosPublicados: 0, horariosBorrador: 0, asistencias: 0, vinculosFicha: 0 },
+            accion: 'eliminar_entidad',
+          })
+        }
+        return Promise.reject(new Error('no mockeado en este test'))
+      })
+      apiDeleteMock.mockResolvedValue({})
+      const usuario = userEvent.setup()
+      renderConProviders(<Fichas />)
+      await screen.findByText('3228973 B')
+      await usuario.click(screen.getByText('3228973 B'))
+
+      const panel = screen.getByRole('dialog', { name: '3228973 B' })
+      await usuario.click(within(panel).getByRole('tab', { name: 'Acciones' }))
+      await usuario.click(within(panel).getByRole('button', { name: /Eliminar ficha 3228973 B/ }))
+
+      await usuario.click(await within(panel).findByRole('button', { name: 'Confirmar eliminación' }))
+
+      expect(apiDeleteMock).toHaveBeenCalledWith('/eliminacion-segura/ficha/1')
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: '3228973 B' })).not.toBeInTheDocument())
+      expect(screen.queryByText('3228973 B')).not.toBeInTheDocument()
+    })
+
+    it('no ofrece eliminar si la ficha tiene horarios publicados o asistencias', async () => {
+      mockeaFichasConHorarios(FICHAS)
+      apiGetMock.mockImplementation((path: string) => {
+        if (path === '/fichas/') return Promise.resolve(FICHAS)
+        if (path === '/fichas/1/horarios') return Promise.resolve(HORARIOS)
+        if (path === '/dias-semana/') return Promise.resolve(DIAS)
+        if (path === '/horarios/') return Promise.resolve(HORARIOS)
+        if (path === '/usuarios/me') return Promise.resolve(PERFIL_ADMIN)
+        if (path === '/eliminacion-segura/ficha/1') {
+          return Promise.resolve({
+            tipo: 'ficha', id: '1',
+            dependencias: { horariosPublicados: 2, horariosBorrador: 0, asistencias: 3, vinculosFicha: 5 },
+            accion: 'bloqueado',
+            mensaje: 'No se elimina historial publicado ni asistencias.',
+          })
+        }
+        return Promise.reject(new Error('no mockeado en este test'))
+      })
+      const usuario = userEvent.setup()
+      renderConProviders(<Fichas />)
+      await screen.findByText('3228973 B')
+      await usuario.click(screen.getByText('3228973 B'))
+
+      const panel = screen.getByRole('dialog', { name: '3228973 B' })
+      await usuario.click(within(panel).getByRole('tab', { name: 'Acciones' }))
+      await usuario.click(within(panel).getByRole('button', { name: /Eliminar ficha 3228973 B/ }))
+
+      expect(await within(panel).findByRole('alert')).toHaveTextContent('No se puede eliminar')
+      expect(within(panel).queryByRole('button', { name: 'Confirmar eliminación' })).not.toBeInTheDocument()
+      expect(apiDeleteMock).not.toHaveBeenCalled()
     })
   })
 })

@@ -34,6 +34,17 @@ class TestCrearSolicitud:
         assert cuerpo["rolSolicitado"] == "Coordinador"
         assert cuerpo["estado"] == "pendiente"
 
+    def test_sin_idrolsolicitado_resuelve_coordinador_por_nombre(self, client, crear_rol):
+        """S6 (Edith): Registro.tsx ("¿Eres coordinador? Solicita acceso")
+        no manda idRolSolicitado -- descubierto corriendo la suite E2E
+        contra el backend real, no contra los mocks de MSW de S5."""
+        crear_rol("Coordinador")
+
+        respuesta = client.post("/api/v1/solicitudes-acceso/", json=_payload_solicitud())
+
+        assert respuesta.status_code == 201
+        assert respuesta.json()["rolSolicitado"] == "Coordinador"
+
     def test_rol_inexistente_da_404(self, client):
         respuesta = client.post(
             "/api/v1/solicitudes-acceso/", json=_payload_solicitud(idRolSolicitado=99999)

@@ -22,8 +22,9 @@ class TransporteSMTP:
 
     def enviar(self, *, remitente: str, destinatario: str, mensaje: str) -> None:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as servidor:
-            servidor.starttls()
-            servidor.login(settings.smtp_user, settings.smtp_password)
+            if not EmailService.correo_demo_local():
+                servidor.starttls()
+                servidor.login(settings.smtp_user, settings.smtp_password)
             servidor.sendmail(remitente, [destinatario], mensaje)
 
 
@@ -132,7 +133,7 @@ class EmailService:
     @staticmethod
     def _enviar(destinatario_email: str, asunto: str, cuerpo_texto_plano: str) -> None:
         if not EmailService.smtp_configurado():
-            raise SmtpNoConfiguradoError("No se ha configurado SMTP para invitaciones.")
+            raise SmtpNoConfiguradoError("No se ha configurado SMTP_USER/SMTP_PASSWORD para invitaciones.")
 
         mensaje = MIMEMultipart()
         remitente = settings.smtp_user or "sihs-demo@localhost.test"
@@ -141,8 +142,11 @@ class EmailService:
         mensaje["Subject"] = asunto
         mensaje.attach(MIMEText(cuerpo_texto_plano, "plain", "utf-8"))
 
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as servidor:
-            if not EmailService.correo_demo_local():
-                servidor.starttls()
-                servidor.login(settings.smtp_user, settings.smtp_password)
-            servidor.sendmail(remitente, [destinatario_email], mensaje.as_string())
+        # S6: iba directo a smtplib, sin pasar por _crear_transporte() -- los
+        # dobles de prueba de S5 (spy/mock/stub/fake sobre ese puerto) nunca
+        # interceptaban nada y la llamada intentaba una conexión SMTP real.
+        EmailService._crear_transporte().enviar(
+            remitente=remitente,
+            destinatario=destinatario_email,
+            mensaje=mensaje.as_string(),
+        )

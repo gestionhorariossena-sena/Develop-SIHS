@@ -200,7 +200,7 @@ describe('AppRouter · redirecciones legadas de Gestionar horarios', () => {
 
     expect(await screen.findByText('Gestionar horarios')).toBeInTheDocument()
     expect(screen.queryByText('Vista por fichas')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Por ficha' })).toHaveClass('bg-primary')
+    expect(screen.getByRole('button', { name: 'Por ficha' })).toHaveAttribute('aria-pressed', 'true')
     expect(await screen.findByLabelText('Seleccionar ficha')).toHaveValue('1')
   })
 
@@ -210,7 +210,7 @@ describe('AppRouter · redirecciones legadas de Gestionar horarios', () => {
 
     expect(await screen.findByText('Gestionar horarios')).toBeInTheDocument()
     expect(screen.queryByText('Vista por instructores')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Por instructor' })).toHaveClass('bg-primary')
+    expect(screen.getByRole('button', { name: 'Por instructor' })).toHaveAttribute('aria-pressed', 'true')
     expect(await screen.findByLabelText('Seleccionar instructor')).toHaveValue('u1')
   })
 
@@ -220,7 +220,7 @@ describe('AppRouter · redirecciones legadas de Gestionar horarios', () => {
 
     expect(await screen.findByText('Gestionar horarios')).toBeInTheDocument()
     expect(screen.queryByText('Vista por ambientes')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Por ambiente' })).toHaveClass('bg-primary')
+    expect(screen.getByRole('button', { name: 'Por ambiente' })).toHaveAttribute('aria-pressed', 'true')
     expect(await screen.findByLabelText('Seleccionar ambiente')).toHaveValue('1')
   })
 })
@@ -288,25 +288,25 @@ describe('AppRouter · regresión de flujo completo de Gestionar horarios (SCRUM
 
     const drawer = await screen.findByRole('dialog', { name: 'Horario #7' })
 
-    // Conflictos: el cruce real (no simulado) aparece en el cajón.
-    await usuario.click(within(drawer).getByRole('tab', { name: 'Relaciones' }))
+    // Conflictos: el cruce real (no simulado) aparece directo en el cajón
+    // -- DrawerHorario ya no usa tabs, todas las secciones están visibles
+    // a la vez (ver "Relaciones del bloque" / "Gestión del bloque").
     expect(await screen.findByText('Excede el tope de horas semanales.')).toBeInTheDocument()
 
     // Publicación: resolver el conflicto despublicando desde el cajón.
-    await usuario.click(within(drawer).getByRole('tab', { name: 'Publicación' }))
-    await usuario.click(await screen.findByRole('button', { name: 'Despublicar' }))
+    // Con horario.publicado=true el botón dice "Retirar de publicación".
+    await usuario.click(within(drawer).getByRole('button', { name: 'Retirar de publicación' }))
     expect(apiPatchMock).toHaveBeenCalledWith('/horarios/7/estado', { publicado: false })
 
     // La auditoría real se vuelve a consultar sola -- el conflicto ya
     // resuelto deja de mostrarse sin recargar la pantalla.
-    await usuario.click(within(drawer).getByRole('tab', { name: 'Relaciones' }))
     await waitFor(() => expect(screen.getByText('Validación de cruces superada.')).toBeInTheDocument())
 
     // Cambiar de perspectiva desde el cajón no descarta el filtro de texto
     // que ya estaba en la URL al entrar.
     await usuario.click(within(drawer).getByRole('link', { name: 'Ver horario por ficha →' }))
 
-    expect(await screen.findByRole('button', { name: 'Por ficha' })).toHaveClass('bg-primary')
+    expect(await screen.findByRole('button', { name: 'Por ficha' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('link', { name: 'Calendario' })).toHaveAttribute('href', expect.stringContaining('q=Erick'))
   })
 })

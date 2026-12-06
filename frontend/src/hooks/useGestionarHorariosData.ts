@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { apiGet, ApiError } from '../services/api'
 import type { Ambiente, AuditoriaCrucesResponse, DiaSemana, Ficha, Horario, Sede, Trimestre, Usuario } from '../types/api'
 
-interface GestionarHorariosData { horarios: Horario[]; fichas: Ficha[]; instructores: Usuario[]; ambientes: Ambiente[]; sedes: Sede[]; trimestres: Trimestre[]; diasSemana: DiaSemana[]; auditoria: AuditoriaCrucesResponse | null; cargandoAuditoria: boolean; errorAuditoria: string | null; cargando: boolean; error: string | null; erroresCatalogos: string[]; actualizarHorario: (horario: Horario) => void; marcarLotePublicado: (idTrimestre: number, idInstructor?: string) => void }
-const VACIO: GestionarHorariosData = { horarios: [], fichas: [], instructores: [], ambientes: [], sedes: [], trimestres: [], diasSemana: [], auditoria: null, cargandoAuditoria: true, errorAuditoria: null, cargando: true, error: null, erroresCatalogos: [], actualizarHorario: () => {}, marcarLotePublicado: () => {} }
+interface GestionarHorariosData { horarios: Horario[]; fichas: Ficha[]; instructores: Usuario[]; ambientes: Ambiente[]; sedes: Sede[]; trimestres: Trimestre[]; diasSemana: DiaSemana[]; auditoria: AuditoriaCrucesResponse | null; cargandoAuditoria: boolean; errorAuditoria: string | null; cargando: boolean; error: string | null; erroresCatalogos: string[]; actualizarHorario: (horario: Horario) => void; marcarLotePublicado: (idTrimestre: number, idInstructor?: string) => void; recargarAuditoria: () => void }
+const VACIO: GestionarHorariosData = { horarios: [], fichas: [], instructores: [], ambientes: [], sedes: [], trimestres: [], diasSemana: [], auditoria: null, cargandoAuditoria: true, errorAuditoria: null, cargando: true, error: null, erroresCatalogos: [], actualizarHorario: () => {}, marcarLotePublicado: () => {}, recargarAuditoria: () => {} }
 
 /** Carga en paralelo los recursos independientes de la vista global. */
 export function useGestionarHorariosData(): GestionarHorariosData {
@@ -17,7 +17,11 @@ export function useGestionarHorariosData(): GestionarHorariosData {
   function obtenerAuditoria(activo: () => boolean) {
     apiGet<AuditoriaCrucesResponse>('/horarios/auditoria-cruces')
       .then((auditoria) => {
-        if (activo()) setDatos((anterior) => ({ ...anterior, auditoria, cargandoAuditoria: false }))
+        // Si la carga inicial (o un recargarAuditoria anterior) falló,
+        // errorAuditoria queda viejo en el estado -- sin limpiarlo acá, un
+        // reintento exitoso seguía mostrando el error previo en vez de la
+        // auditoría fresca (DrawerHorario revisa errorConflictos primero).
+        if (activo()) setDatos((anterior) => ({ ...anterior, auditoria, cargandoAuditoria: false, errorAuditoria: null }))
       })
       .catch((causa: unknown) => {
         if (activo()) setDatos((anterior) => ({ ...anterior, cargandoAuditoria: false, errorAuditoria: causa instanceof ApiError ? causa.message : 'No se pudo consultar la auditoría de conflictos.' }))
@@ -47,6 +51,14 @@ export function useGestionarHorariosData(): GestionarHorariosData {
     actualizarHorario: (actualizado) => setDatos((anterior) => ({
       ...anterior, horarios: anterior.horarios.map((horario) => horario.idHorario === actualizado.idHorario ? actualizado : horario),
     })),
+    // El conflicto que el cajón resuelve (publicar/despublicar/editar un
+    // bloque) debe reflejarse sin recargar la pantalla -- a diferencia del
+    // efecto de montaje, acá sí mostramos "cargando" porque es una acción
+    // explícita de la persona, no la carga inicial silenciosa.
+    recargarAuditoria: () => {
+      setDatos((anterior) => ({ ...anterior, cargandoAuditoria: true }))
+      obtenerAuditoria(() => true)
+    },
     marcarLotePublicado: (idTrimestre, idInstructor) => setDatos((anterior) => ({
       ...anterior,
       horarios: anterior.horarios.map((horario) =>

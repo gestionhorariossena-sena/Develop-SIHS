@@ -246,8 +246,20 @@ describe('AsistenciaInstructor', () => {
     renderConProviders(<AsistenciaInstructor />)
 
     await screen.findByText('Sara Rodríguez')
-    const selector = screen.getByLabelText('Día de la clase')
-    expect(selector).toHaveValue('1')
+    const selector = screen.getByLabelText('Día de clase')
+    // El día por defecto es "la última sesión ya dictada" (busca hacia atrás
+    // desde hoy entre los días de este horario, ver ultimaSesionProgramada
+    // en el componente) -- depende de qué día de la semana sea "hoy" al
+    // correr la suite, por eso se calcula acá con la misma regla en vez de
+    // asumir un día fijo.
+    const diaEsperado = [...Array(7).keys()]
+      .map((diasAtras) => {
+        const candidata = new Date()
+        candidata.setDate(candidata.getDate() - diasAtras)
+        return candidata.getDay() || 7
+      })
+      .find((dia) => horarioMultidia.dias.includes(dia))
+    expect(selector).toHaveValue(String(diaEsperado))
 
     await usuario.selectOptions(selector, '3')
 

@@ -50,7 +50,10 @@ def test_credencial_usa_spy_y_entrega_mensaje_con_contrato_real(monkeypatch):
     texto = _texto(kwargs["mensaje"])
     assert "María Prueba" in texto
     assert "temporal-s5-123" in texto
-    assert "48 horas" in texto
+    # No "válida por 48 horas": DECISION_ENVIO_CREDENCIAL_TEMPORAL.md decidió
+    # no implementar esa expiración real (solo el flag debe_cambiar_clave) y
+    # pide omitir esa promesa en el copy -- no se agrega de vuelta.
+    assert "48 horas" not in texto
 
 
 def test_sin_configuracion_no_usa_el_transporte(monkeypatch):

@@ -42,24 +42,24 @@ def test_previa_csv_valida_errores_sin_crear_cuentas(client, autenticar_como):
 
 def test_duplicados_en_csv_invalidan_confirmacion(client, autenticar_como):
     _, headers = autenticar_como("Administrador")
-    archivo = _excel([
+    archivo = _csv([
         ["Camila Rodríguez", "camila@sena.edu.co", "10334455", "planta", 32, ""],
         ["Otro nombre", "camila@sena.edu.co", "88884455", "contrato", 40, ""],
     ])
-    respuesta = client.post("/api/v1/instructores/alta/importar", headers=headers, data={"confirmar": "true"}, files={"archivo": ("instructores.xlsx", archivo)})
+    respuesta = client.post("/api/v1/instructores/alta/importar", headers=headers, data={"confirmar": "true"}, files={"archivo": ("instructores.csv", archivo)})
     assert respuesta.status_code == 422
 
 
 def test_csv_rechaza_documentos_duplicados(client, autenticar_como):
     _, headers = autenticar_como("Coordinador")
-    archivo = _excel([
+    archivo = _csv([
         ["Laura", "laura@sena.edu.co", "12345678", "planta", 32, ""],
         ["Pedro", "pedro@sena.edu.co", "12345678", "contrato", 40, ""],
     ])
     respuesta = client.post("/api/v1/instructores/alta/importar", headers=headers, files={"archivo": ("coordinacion.csv", archivo)})
     assert respuesta.status_code == 200
     assert respuesta.json()["validas"] == 1
-    assert respuesta.json()["filas"][1]["error"] == "Documento duplicado dentro del Excel."
+    assert respuesta.json()["filas"][1]["error"] == "Documento duplicado dentro del CSV."
 
 
 def test_no_crea_cuentas_si_smtp_no_esta_configurado(client, autenticar_como, monkeypatch):
