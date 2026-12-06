@@ -6,9 +6,11 @@ import type { Notificacion, Usuario } from '../../../src/types/api'
 
 const apiGetMock = vi.fn()
 const apiPatchMock = vi.fn()
+const apiPostMock = vi.fn()
 vi.mock('../../../src/services/api', () => ({
   apiGet: (...args: unknown[]) => apiGetMock(...args),
   apiPatch: (...args: unknown[]) => apiPatchMock(...args),
+  apiPost: (...args: unknown[]) => apiPostMock(...args),
 }))
 
 function crearPerfil(roles: string[]): Usuario {
@@ -44,6 +46,35 @@ describe('AppShell', () => {
   afterAll(() => {
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
+  })
+
+  it('abre el asistente desde la vista de coordinación y muestra su respuesta', async () => {
+    mockearApiGet(crearPerfil(['Coordinador']))
+    apiPostMock.mockResolvedValue({ respuesta: 'Un programa [1]', resultados: [{ tabla: 'programas', id: '1', contenido: 'Programa', referencia: 1 }] })
+    renderConProviders(<AppShell activo="Inicio"><p>contenido</p></AppShell>)
+    await screen.findByRole('button', { name: 'Datos académicos' })
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir asistente de consultas' }))
+    fireEvent.change(await screen.findByLabelText('Escribe tu mensaje'), { target: { value: 'programa' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }))
+    expect(await screen.findByText(/Un programa \[1\]/)).toBeInTheDocument()
+    expect(apiPostMock).toHaveBeenCalledWith('/asistente-rag/preguntar', { pregunta: 'programa' }, 120000)
+    apiPostMock.mockResolvedValueOnce({ respuesta: 'Otra respuesta', resultados: [], tipo: 'conversacion' })
+    fireEvent.change(screen.getByLabelText('Escribe tu mensaje'), { target: { value: '¿Y qué significa?' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }))
+    expect(await screen.findByText(/Otra respuesta/)).toBeInTheDocument()
+    expect(apiPostMock).toHaveBeenLastCalledWith('/asistente-rag/preguntar', {
+      pregunta: '¿Y qué significa?', historial: [{ rol: 'usuario', contenido: 'programa' }, { rol: 'asistente', contenido: 'Un programa [1]' }],
+    }, 120000)
+    expect(screen.getByText('Respuesta general · sin consulta a la base de SIHS')).toBeInTheDocument()
+  })
+
+  it('muestra el icono a aprendices sin conceder acceso a datos', async () => {
+    mockearApiGet(crearPerfil(['Aprendiz']))
+    renderConProviders(<AppShell activo="Inicio"><p>contenido</p></AppShell>)
+    await screen.findByRole('button', { name: 'Mi trabajo' })
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir asistente de consultas' }))
+    expect(screen.getByText('El asistente está disponible actualmente para coordinación y administración.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Escribe tu mensaje')).not.toBeInTheDocument()
   })
 
   it('aplica el tema guardado en el backend aunque el navegador tenga otro (T-9)', async () => {

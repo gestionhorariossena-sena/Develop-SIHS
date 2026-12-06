@@ -18,6 +18,7 @@ const AuditoriaCruces = lazy(() => import('../pages/AuditoriaCruces').then((modu
 const Ambientes = lazy(() => import('../pages/Ambientes').then((modulo) => ({ default: modulo.Ambientes })))
 const Sedes = lazy(() => import('../pages/Sedes').then((modulo) => ({ default: modulo.Sedes })))
 const DatosAcademicos = lazy(() => import('../pages/DatosAcademicos').then((modulo) => ({ default: modulo.DatosAcademicos })))
+const BusquedaAcademica = lazy(() => import('../pages/BusquedaAcademica').then((modulo) => ({ default: modulo.BusquedaAcademica })))
 const Instructores = lazy(() => import('../pages/Instructores').then((modulo) => ({ default: modulo.Instructores })))
 const AltaInstructores = lazy(() => import('../pages/AltaInstructores').then((modulo) => ({ default: modulo.AltaInstructores })))
 const CargaAprendices = lazy(() => import('../pages/CargaAprendices').then((modulo) => ({ default: modulo.CargaAprendices })))
@@ -146,6 +147,7 @@ export function AppRouter() {
           </ProtectedRoute>
         }
       />
+      <Route path="/busqueda-academica" element={<ProtectedRoute roles={GESTION}><BusquedaAcademica /></ProtectedRoute>} />
       <Route
         path="/horarios/completos"
         element={

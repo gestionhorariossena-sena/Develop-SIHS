@@ -111,6 +111,18 @@ class Settings(BaseSettings):
     # _Docs/Arquitectura/Arquitectura_IA_Motor_Horarios.md. Vacía por
     # defecto: el sistema funciona completo sin esto configurado.
     gemini_api_key: str = ""
+    ai_chat_provider: str = "gemini"
+    ai_structured_provider: str = "gemini"
+    freellmapi_base_url: str = ""
+    freellmapi_unix_socket: str = ""
+    freellmapi_api_key: str = ""
+    freellmapi_chat_model: str = "auto"
+    ai_embeddings_provider: str = ""
+    ai_embeddings_model: str = ""
+    ai_embeddings_dimensions: int = 0
+    ai_embeddings_base_url: str = "http://127.0.0.1:11434"
+    ai_embeddings_unix_socket: str = ""
+    ai_consultas_database_url: str = ""
 
     @model_validator(mode="after")
     def validar_entorno(self):
