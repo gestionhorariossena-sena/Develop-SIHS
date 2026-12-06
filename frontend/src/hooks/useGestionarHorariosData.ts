@@ -17,7 +17,11 @@ export function useGestionarHorariosData(): GestionarHorariosData {
   function obtenerAuditoria(activo: () => boolean) {
     apiGet<AuditoriaCrucesResponse>('/horarios/auditoria-cruces')
       .then((auditoria) => {
-        if (activo()) setDatos((anterior) => ({ ...anterior, auditoria, cargandoAuditoria: false }))
+        // Si la carga inicial (o un recargarAuditoria anterior) falló,
+        // errorAuditoria queda viejo en el estado -- sin limpiarlo acá, un
+        // reintento exitoso seguía mostrando el error previo en vez de la
+        // auditoría fresca (DrawerHorario revisa errorConflictos primero).
+        if (activo()) setDatos((anterior) => ({ ...anterior, auditoria, cargandoAuditoria: false, errorAuditoria: null }))
       })
       .catch((causa: unknown) => {
         if (activo()) setDatos((anterior) => ({ ...anterior, cargandoAuditoria: false, errorAuditoria: causa instanceof ApiError ? causa.message : 'No se pudo consultar la auditoría de conflictos.' }))
