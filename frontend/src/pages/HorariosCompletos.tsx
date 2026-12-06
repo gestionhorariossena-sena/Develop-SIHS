@@ -64,7 +64,7 @@ function formatoHora(hora: string) {
 export function HorariosCompletos() {
   const [searchParams, setSearchParams] = useSearchParams()
   const query = normalizarRutaHorarioLegada('/horarios/completos', searchParams) ?? leerGestionarHorariosQuery(searchParams)
-  const { horarios, fichas, instructores, ambientes, sedes, trimestres, diasSemana, auditoria, cargandoAuditoria, errorAuditoria, cargando, error, erroresCatalogos, actualizarHorario, marcarLotePublicado } = useGestionarHorariosData()
+  const { horarios, fichas, instructores, ambientes, sedes, trimestres, diasSemana, auditoria, cargandoAuditoria, errorAuditoria, cargando, error, erroresCatalogos, actualizarHorario, marcarLotePublicado, recargarAuditoria } = useGestionarHorariosData()
   const [mostrarFiltrosAvanzados, setMostrarFiltrosAvanzados] = useState(false)
   const [periodoPublicar, setPeriodoPublicar] = useState('')
   const [instructorPublicar, setInstructorPublicar] = useState('')
@@ -286,7 +286,7 @@ export function HorariosCompletos() {
           conflictos={auditoria ? auditoria.conflictos : null}
           cargandoConflictos={cargandoAuditoria}
           errorConflictos={errorAuditoria}
-          onActualizar={actualizarHorario}
+          onActualizar={(actualizado) => { actualizarHorario(actualizado); recargarAuditoria() }}
           onCerrar={() => actualizarQuery({ idHorario: undefined })}
         />
       )}

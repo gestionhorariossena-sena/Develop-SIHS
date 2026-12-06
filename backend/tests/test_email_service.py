@@ -82,4 +82,8 @@ def test_envia_la_contrasena_temporal_en_el_cuerpo_del_correo(monkeypatch):
 
     cuerpo = _cuerpo_texto_plano(mensaje_raw)
     assert "tmp-Xy9!23" in cuerpo
-    assert "48 horas" in cuerpo
+    # No se afirma "válida por 48 horas": DECISION_ENVIO_CREDENCIAL_TEMPORAL.md
+    # decidió explícitamente no implementar esa expiración real (solo el flag
+    # debe_cambiar_clave) y pide omitir esa promesa en cualquier copy -- no
+    # agregarla de vuelta al correo.
+    assert "48 horas" not in cuerpo

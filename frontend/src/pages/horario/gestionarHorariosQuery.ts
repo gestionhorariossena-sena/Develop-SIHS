@@ -3,10 +3,10 @@
  *
  * Fase 2: `HorariosCompletos` ya lo consume para las cuatro perspectivas
  * (Bloques/Por ficha/Por instructor/Por ambiente), compartiendo filtros y
- * drawer vía URL canónica. `/vista-fichas`, `/vista-instructores` y
- * `/vista-ambientes` siguen existiendo como rutas propias (ver
- * `normalizarRutaHorarioLegada`); redirigirlas a la ruta canónica es Fase 3,
- * todavía sin activar.
+ * drawer vía URL canónica. Fase 3 (S6): `/vista-fichas`, `/vista-instructores`
+ * y `/vista-ambientes` ya no sirven sus propias páginas -- `AppRouter`
+ * redirige a la ruta canónica reutilizando `normalizarRutaHorarioLegada`
+ * para traducir el `?id=` legado a `idFicha`/`idInstructor`/`idAmbiente`.
  */
 export const PERSPECTIVAS_HORARIOS = ['bloques', 'ficha', 'instructor', 'ambiente'] as const
 export const VISTAS_HORARIOS = ['lista', 'calendario', 'conflictos'] as const

@@ -41,7 +41,7 @@ Ensayo en rama temporal `test/s5-mutacion-correo-nicol-evidencia` y [PR temporal
 
 **Test auditado:** `test_credencial_usa_spy_y_entrega_mensaje_con_contrato_real`.
 
-La señal de riesgo es una prueba que solamente verifica `mock.enviar.assert_called_once()`; pasaría aunque el mensaje estuviera vacío o el destinatario fuera incorrecto. Para evitar ese falso positivo, el test comprueba también los argumentos y el contenido MIME **generado por el código real**, incluida la duración de 48 horas. El puerto externo es el único simulado. El test del fake verifica explícitamente el estado almacenado.
+La señal de riesgo es una prueba que solamente verifica `mock.enviar.assert_called_once()`; pasaría aunque el mensaje estuviera vacío o el destinatario fuera incorrecto. Para evitar ese falso positivo, el test comprueba también los argumentos y el contenido MIME **generado por el código real**: destinatario, asunto, nombre y contraseña temporal. (Corrección S6: el test original también afirmaba "48 horas" en el cuerpo, pero `DECISION_ENVIO_CREDENCIAL_TEMPORAL.md` decidió explícitamente no implementar esa expiración real ni prometerla en ningún copy; el test ahora confirma la **ausencia** de esa frase, no su presencia.) El puerto externo es el único simulado. El test del fake verifica explícitamente el estado almacenado.
 
 **Conclusión individual:** el doble permite aislar el SMTP incontrolable sin reemplazar la lógica de negocio ni limitarse a comprobar una llamada.
 

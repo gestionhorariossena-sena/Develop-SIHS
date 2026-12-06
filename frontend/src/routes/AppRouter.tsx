@@ -1,8 +1,23 @@
 import { lazy } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { Presentacion } from '../pages/Presentacion'
 import { Login } from '../pages/Login'
 import { ProtectedRoute } from './ProtectedRoute'
+import { escribirGestionarHorariosQuery, normalizarRutaHorarioLegada } from '../pages/horario/gestionarHorariosQuery'
+
+/** SCRUM-204 Fase 3 (activada): /vista-fichas, /vista-instructores y
+ * /vista-ambientes quedaron como rutas legadas -- "Gestionar horarios"
+ * (HorariosCompletos) ya cubre esas tres vistas como perspectivas de una
+ * sola pantalla. Reutiliza normalizarRutaHorarioLegada (mismo mapeo que ya
+ * usa CabeceraGestionHorarios) para no duplicar la traducción pathname+`id`
+ * legado → perspectiva/vista/idFicha|idInstructor|idAmbiente. */
+function RedirigirVistaLegada() {
+  const location = useLocation()
+  const [parametros] = useSearchParams()
+  const query = normalizarRutaHorarioLegada(location.pathname, parametros)
+  const destino = query ? escribirGestionarHorariosQuery(query) : new URLSearchParams()
+  return <Navigate to={`/horarios/completos?${destino.toString()}`} replace />
+}
 
 const Registro = lazy(() => import('../pages/Registro').then((modulo) => ({ default: modulo.Registro })))
 const RecuperarContrasena = lazy(() => import('../pages/RecuperarContrasena').then((modulo) => ({ default: modulo.RecuperarContrasena })))
@@ -22,10 +37,7 @@ const Instructores = lazy(() => import('../pages/Instructores').then((modulo) =>
 const AltaInstructores = lazy(() => import('../pages/AltaInstructores').then((modulo) => ({ default: modulo.AltaInstructores })))
 const CargaAprendices = lazy(() => import('../pages/CargaAprendices').then((modulo) => ({ default: modulo.CargaAprendices })))
 const Aprendices = lazy(() => import('../pages/Aprendices').then((modulo) => ({ default: modulo.Aprendices })))
-const VistaInstructores = lazy(() => import('../pages/VistaInstructores').then((modulo) => ({ default: modulo.VistaInstructores })))
 const Fichas = lazy(() => import('../pages/Fichas').then((modulo) => ({ default: modulo.Fichas })))
-const VistaFichas = lazy(() => import('../pages/VistaFichas').then((modulo) => ({ default: modulo.VistaFichas })))
-const VistaAmbientes = lazy(() => import('../pages/VistaAmbientes').then((modulo) => ({ default: modulo.VistaAmbientes })))
 const MiHorario = lazy(() => import('../pages/MiHorario').then((modulo) => ({ default: modulo.MiHorario })))
 const MiHorarioAprendiz = lazy(() => import('../pages/MiHorarioAprendiz').then((modulo) => ({ default: modulo.MiHorarioAprendiz })))
 const DetalleFranjaAmbiente = lazy(() => import('../pages/DetalleFranjaAmbiente').then((modulo) => ({ default: modulo.DetalleFranjaAmbiente })))
@@ -286,7 +298,7 @@ export function AppRouter() {
         path="/vista-instructores"
         element={
           <ProtectedRoute roles={GESTION}>
-            <VistaInstructores />
+            <RedirigirVistaLegada />
           </ProtectedRoute>
         }
       />
@@ -304,7 +316,7 @@ export function AppRouter() {
         path="/vista-fichas"
         element={
           <ProtectedRoute roles={GESTION}>
-            <VistaFichas />
+            <RedirigirVistaLegada />
           </ProtectedRoute>
         }
       />
@@ -328,7 +340,7 @@ export function AppRouter() {
         path="/vista-ambientes"
         element={
           <ProtectedRoute roles={GESTION}>
-            <VistaAmbientes />
+            <RedirigirVistaLegada />
           </ProtectedRoute>
         }
       />
