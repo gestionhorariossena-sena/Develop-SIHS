@@ -1,7 +1,7 @@
 """Integration tests against the disposable PostgreSQL defined beside this file.
 
 Only SIHS_TEST_DATABASE_URL is read. The exact local connection coordinates
-are checked before the test suite can create or drop any tables.
+are checked before the test suite can reset the disposable database schema.
 """
 
 import os
@@ -66,8 +66,9 @@ def pg_sessions():
         assert connection.dialect.name == "postgresql"
         assert connection.scalar(text("SELECT current_database()")) == "sihs_test"
 
-    Base.metadata.drop_all(bind=engine)
     with engine.begin() as connection:
+        connection.execute(text("DROP SCHEMA public CASCADE"))
+        connection.execute(text("CREATE SCHEMA public"))
         connection.execute(text(
             "DO $$ BEGIN CREATE TYPE tipo_sede AS ENUM "
             "('principal', 'secundaria', 'alterna'); "
@@ -83,7 +84,6 @@ def pg_sessions():
         yield sessions
     finally:
         app.dependency_overrides.pop(get_db, None)
-        Base.metadata.drop_all(bind=engine)
         engine.dispose()
 
 

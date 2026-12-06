@@ -81,3 +81,29 @@ jobs:
 
       - if: always()
         run: docker compose -f tests/docker-compose.postgres.yml down -v
+
+  e2e:
+    name: E2E (Mi horario)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: |
+            frontend/pnpm-lock.yaml
+            e2e/pnpm-lock.yaml
+
+      - run: pnpm install --dir frontend --frozen-lockfile
+
+      - run: pnpm install --dir e2e --frozen-lockfile
+
+      - run: pnpm --dir e2e exec playwright install --with-deps chromium
+
+      - run: pnpm --dir e2e exec playwright test --config playwright.config.ts tests/s5-red-dayana.spec.ts --workers=1

@@ -8,7 +8,7 @@ process.env.VITE_API_URL ??= 'http://127.0.0.1:8000/api/v1'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const FRONTEND_DIR = path.resolve(__dirname, '../frontend')
-const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:5173'
+const BASE_URL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173'
 const BASE_PORT = new URL(BASE_URL).port || '5173'
 
 export default defineConfig({

@@ -28,6 +28,7 @@ from app.models.usuario import Usuario
 from app.models.usuario_rol import UsuarioRol
 
 DATABASE_URL_ENV = "SIHS_TEST_DATABASE_URL"
+EXPECTED_DATABASE_URL = "postgresql+psycopg://sihs_test:sihs_test_only@127.0.0.1:55440/sihs_test"
 
 
 @pytest.fixture(scope="module")
@@ -37,7 +38,11 @@ def pg_sessions():
         pytest.skip(f"define {DATABASE_URL_ENV} para usar PostgreSQL de pruebas")
 
     parsed_url = make_url(database_url)
+    expected_url = make_url(EXPECTED_DATABASE_URL)
     assert parsed_url.drivername == "postgresql+psycopg", "se requiere PostgreSQL mediante psycopg"
+    assert parsed_url.username == expected_url.username and parsed_url.password == expected_url.password, (
+        "solo se admite la credencial local desechable de docker-compose.postgres.yml"
+    )
     assert parsed_url.host == "127.0.0.1" and parsed_url.port == 55440, (
         "solo se admite la instancia local de PostgreSQL de pruebas"
     )

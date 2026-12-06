@@ -57,6 +57,8 @@ autenticadas usaron `TestClient` con `fake_supabase`, no credenciales reales.
 |---|---|
 | `$env:SIHS_TEST_DATABASE_URL="postgresql+psycopg://sihs_test:sihs_test_only@127.0.0.1:55440/sihs_test"; .\.venv\Scripts\python.exe -m pytest tests/test_s6_front_contract_dayana.py -v` desde `backend/` | Exit code `0`; **5 passed**, 0 failed. Una advertencia deprecada de Starlette/httpx. |
 | `pnpm --dir e2e exec playwright test --config playwright.config.ts tests/s5-red-dayana.spec.ts --workers=1` desde la raíz | Exit code `0`; **3 passed**. |
+| Integración PostgreSQL combinada (`test_real_postgres.py` + `test_s6_front_contract_dayana.py`) ejecutada dos veces seguidas sin cambios entre corridas | Exit code `0` en ambas; **7 passed** por corrida. |
+| El mismo Playwright rerun después de configurar la URL por IPv4 (`127.0.0.1`) | Exit code `0`; **3 passed**. |
 
 ### Mutante rojo / restauración verde
 
@@ -72,9 +74,10 @@ mutación propia.
 
 ## Limitaciones y pendientes de equipo
 
-- La prueba de fuego grupal (`down -v`, recrear la base y ejecutar la suite dos
-veces) **no se realizó**: la matriz indica hacerla después de fusionar los
-cuatro PR individuales, con el equipo designado. No se ejecutó `down -v`.
+- La prueba de fuego grupal completa (`down -v`, recrear la base y ejecutar la
+suite dos veces) todavía depende de fusionar los cuatro PR individuales. Sí se
+verificó localmente la repetición inmediata de la suite de integración con
+PostgreSQL: **7/7 pasó en ambas corridas**, sin cambios entre corridas.
 - La suite Playwright prueba el comportamiento de la interfaz con `page.route`;
 la conexión real a PostgreSQL se valida en la suite pytest con `TestClient`.
 - El revisor cruzado S6 de Dayana no está especificado en el reparto
@@ -90,7 +93,7 @@ environment:
   infra-tier: PRIMARY(Docker-based) — PostgreSQL 16 desechable local
   browser-tier: PRIMARY(Playwright) — escenarios de S5 ejecutados
 startup: PASS — uvicorn en 127.0.0.1:8001; health y readiness respondieron 200
-integration: PASS — exit_code: 0; passed: 5, failed: 0, skipped: 0; FastAPI + PostgreSQL real
+integration: PASS — exit_code: 0; passed: 7, failed: 0, skipped: 0 en ambas corridas; FastAPI + PostgreSQL real
 e2e: PASS — exit_code: 0; passed: 3, failed: 0; UI con page.route; no conectada directamente a PostgreSQL
 overall: PASS — alcance individual de Dayana validado; prueba de fuego grupal pendiente
 ```
