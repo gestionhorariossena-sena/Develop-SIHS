@@ -23,7 +23,17 @@ class Usuario(Base):
     # Así el lote puede deshacerse sin tocar cuentas creadas manualmente.
     idLoteImportacionInstructor = Column(
         UUID(as_uuid=True),
-        ForeignKey("lotes_importacion_instructores.idLote", ondelete="SET NULL"),
+        # use_alter+name: usuarios<->lotes_importacion_instructores es un
+        # ciclo de FK real (el lote referencia al admin que lo creó, un
+        # usuario referencia al lote que lo creó). Sin esto, DROP TABLE no
+        # puede ordenar las tablas y Base.metadata.drop_all() revienta con
+        # CircularDependencyError (ver tests/test_real_postgres.py).
+        ForeignKey(
+            "lotes_importacion_instructores.idLote",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_usuarios_lote_importacion_instructor",
+        ),
         nullable=True,
         index=True,
     )
