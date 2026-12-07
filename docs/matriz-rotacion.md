@@ -182,7 +182,7 @@ La cobertura frontend registrada por #183 fue 78,49 % de sentencias, 67,11 % de 
 
 ## Semana 6 — Integración con BD real desde cuatro ángulos (planificación)
 
-> **Estado:** reparto registrado en `semana-6` (creada desde `develop` el 2026-12-02); ningún test, mutación ni revisión de S6 se considera implementado por este documento. Piso de cobertura al cerrar: **70%** en frontend y backend, sin reducir ningún umbral heredado (backend 84%; frontend 76,73% sentencias / 64,85% ramas / 73,89% funciones / 79,59% líneas).
+> **Estado:** reparto registrado en `semana-6` (creada desde `develop` el 2026-12-02). David añadió cinco casos parametrizados para `POST /api/v1/solicitudes-acceso/`: suite PostgreSQL **7/7 en dos corridas consecutivas** y mutación `400 → 409` detectada en rojo/restaurada en verde. Ver [informe S6 de David](../docs-testing/reportes/TESTS_SEMANA_6_DAVID.md). Su PR y revisión cruzada siguen pendientes; los demás tests, mutaciones y revisiones S6 también. Piso de cobertura al cerrar: **70%** en frontend y backend, sin reducir ningún umbral heredado (backend 84%; frontend 76,73% sentencias / 64,85% ramas / 73,89% funciones / 79,59% líneas).
 
 ### Parte 1 — Rotar de capa y BD de pruebas
 
