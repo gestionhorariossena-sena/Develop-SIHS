@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import senaLogo from '../assets/sena-logo.jpeg'
 import { useAuth } from '../hooks/useAuth'
@@ -9,6 +9,7 @@ import { getPerfil, guardarPreferenciaTema } from '../services/perfil'
 import type { Notificacion, Usuario } from '../types/api'
 import { NotificacionesPanel } from './NotificacionesPanel'
 import { ThemeSelector } from './ThemeSelector'
+const AsistenteConsulta = lazy(() => import('./AsistenteConsulta').then(modulo => ({ default: modulo.AsistenteConsulta })))
 
 interface ItemNav {
   etiqueta: string
@@ -94,6 +95,7 @@ const NAV: GrupoNav[] = [
     grupo: 'Datos académicos',
     items: [
       { etiqueta: 'Datos académicos', ruta: '/datos-academicos', soloGestion: true },
+      { etiqueta: 'Búsqueda académica', ruta: '/busqueda-academica', soloGestion: true },
     ],
   },
   {
@@ -181,6 +183,8 @@ export function AppShell({ activo, children }: AppShellProps) {
   const [menuCompactoAbierto, setMenuCompactoAbierto] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const dialogoBusquedaRef = useRef<HTMLDialogElement>(null)
+  const dialogoAsistenteRef = useRef<HTMLDialogElement>(null)
+  const [asistenteAbierto, setAsistenteAbierto] = useState(false)
   const primerResultadoRef = useRef<HTMLAnchorElement>(null)
   const [consultaNavegacion, setConsultaNavegacion] = useState('')
 
@@ -753,6 +757,28 @@ export function AppShell({ activo, children }: AppShellProps) {
       >
         <div className="min-w-0 p-4 sm:p-6">{children}</div>
       </main>
+      <button
+        type="button"
+        onClick={() => { setAsistenteAbierto(true); dialogoAsistenteRef.current?.showModal() }}
+        aria-label="Abrir asistente de consultas"
+        title="Asistente de consultas"
+        className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-lg hover:bg-on-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary print:hidden"
+      >
+        <span className="material-symbols-outlined" aria-hidden="true">chat</span>
+      </button>
+      <dialog
+        ref={dialogoAsistenteRef}
+        onClose={() => setAsistenteAbierto(false)}
+        aria-label="Asistente de consultas"
+        className="m-auto max-h-[90dvh] w-[min(94vw,700px)] overflow-y-auto rounded-xl bg-surface p-5 text-on-surface shadow-xl backdrop:bg-black/50 sm:p-6"
+      >
+        <div className="mb-3 flex justify-end">
+          <button type="button" onClick={() => dialogoAsistenteRef.current?.close()} aria-label="Cerrar asistente" className="grid h-10 w-10 place-items-center rounded-md hover:bg-surface-container">
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </div>
+        {asistenteAbierto && (puedeGestionarUsuarios ? <Suspense fallback={<p role="status">Cargando asistente…</p>}><AsistenteConsulta /></Suspense> : <p role="status">{miPerfil ? 'El asistente está disponible actualmente para coordinación y administración.' : 'No se pudo confirmar el acceso al asistente.'}</p>)}
+      </dialog>
     </div>
   )
 }

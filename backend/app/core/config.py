@@ -45,6 +45,24 @@ def _ref_database(url: str) -> str:
     return username.removeprefix("postgres.")
 
 
+def _es_supabase_local(url: str, database_url: str, alembic_url: str) -> bool:
+    """Reconoce solo las direcciones que usa el stack local de demo-up."""
+    parsed = urlparse(url)
+    if (parsed.scheme, parsed.hostname, parsed.port, parsed.path) not in {
+        ("http", "host.docker.internal", 54321, ""),
+        ("http", "host.docker.internal", 54321, "/"),
+    }:
+        return False
+    for value in (database_url, alembic_url):
+        try:
+            db = make_url(value)
+        except Exception:
+            return False
+        if (db.host, db.port, db.database) != ("host.docker.internal", 54322, "postgres"):
+            return False
+    return True
+
+
 
 class Settings(BaseSettings):
     app_name: str = "SIHS API"
@@ -93,6 +111,18 @@ class Settings(BaseSettings):
     # _Docs/Arquitectura/Arquitectura_IA_Motor_Horarios.md. Vacía por
     # defecto: el sistema funciona completo sin esto configurado.
     gemini_api_key: str = ""
+    ai_chat_provider: str = "gemini"
+    ai_structured_provider: str = "gemini"
+    freellmapi_base_url: str = ""
+    freellmapi_unix_socket: str = ""
+    freellmapi_api_key: str = ""
+    freellmapi_chat_model: str = "auto"
+    ai_embeddings_provider: str = ""
+    ai_embeddings_model: str = ""
+    ai_embeddings_dimensions: int = 0
+    ai_embeddings_base_url: str = "http://127.0.0.1:11434"
+    ai_embeddings_unix_socket: str = ""
+    ai_consultas_database_url: str = ""
 
     @model_validator(mode="after")
     def validar_entorno(self):
@@ -101,6 +131,12 @@ class Settings(BaseSettings):
         nombre = _SELECTED.removeprefix(".env.") if _SELECTED else "demo"
         if self.app_env != nombre:
             raise RuntimeError(f"APP_ENV debe ser {nombre}")
+        if nombre == "demo" and not _SELECTED and _es_supabase_local(
+            self.supabase_url, self.database_url, self.alembic_database_url
+        ):
+            if not self.supabase_anon_key or not self.supabase_service_role_key:
+                raise RuntimeError("Faltan claves de Supabase local")
+            return self
         ref = _ref_supabase(self.supabase_url)
         if not self.sihs_demo_project_ref or not self.sihs_institutional_project_ref:
             raise RuntimeError("Configura ambos project-ref de la allow-list")

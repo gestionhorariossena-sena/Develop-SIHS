@@ -21,7 +21,7 @@ import time
 
 import httpx
 
-from app.core.config import settings
+from app.core.config import Settings, settings
 
 logger = logging.getLogger(__name__)
 
@@ -64,8 +64,9 @@ class AIServiceError(Exception):
         self.motivo = motivo
 
 
-def generar_json(prompt: str) -> dict:
-    if not settings.gemini_api_key:
+def generar_json(prompt: str, config: Settings | None = None) -> dict:
+    configuracion = config or settings
+    if not configuracion.gemini_api_key:
         raise AIServiceError(
             "GEMINI_API_KEY no está configurada -- la capa de IA está apagada.",
             motivo="no_configurada",
@@ -77,7 +78,7 @@ def generar_json(prompt: str) -> dict:
             respuesta = httpx.post(
                 _URL,
                 headers={
-                    "x-goog-api-key": settings.gemini_api_key,
+                    "x-goog-api-key": configuracion.gemini_api_key,
                     "Content-Type": "application/json",
                 },
                 json={

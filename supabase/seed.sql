@@ -125,6 +125,12 @@ INSERT INTO public.competencias_formacion (codigo, descripcion, "idPrograma")
 SELECT 'DEMO-COMP-01', 'Construir componentes de software', "idPrograma"
 FROM public.programas WHERE "codigoPrograma" = 'DEMO-ADSO';
 
+INSERT INTO public.especialidad_competencia ("idEspecialidad", "idCompetencia")
+SELECT e."idEspecialidad", c."idCompetencia"
+FROM public.especialidades e
+CROSS JOIN public.competencias_formacion c
+WHERE e.nombre = 'Programación' AND c.codigo = 'DEMO-COMP-01';
+
 INSERT INTO public.resultados_aprendizaje (codigo, descripcion, "idCompetencia", "idGuia", "horasAsignadas", "numeroFase")
 SELECT 'DEMO-RA-01', 'Implementar una funcionalidad de SIHS', c."idCompetencia", g."idGuia", 48, 1
 FROM public.competencias_formacion c

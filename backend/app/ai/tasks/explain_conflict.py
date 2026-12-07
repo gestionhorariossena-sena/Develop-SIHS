@@ -9,7 +9,7 @@ Se cobra una llamada de IA por auditoría, no por conflicto -- por eso
 `resumir_auditoria` recibe la lista completa en una sola llamada, no se
 itera conflicto por conflicto."""
 
-from app.ai.client import generar_json
+from app.ai.legacy_adapter import generar_json
 from app.ai.prompts import prompt_resumir_auditoria
 from app.ai.schemas import ResumenAuditoriaIA
 

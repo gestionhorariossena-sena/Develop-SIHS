@@ -28,5 +28,15 @@ export DEMO_DATABASE_URL="${DB_URL/127.0.0.1/host.docker.internal}"
 export DEMO_SUPABASE_INTERNAL_URL="${API_URL/127.0.0.1/host.docker.internal}"
 export DEMO_SUPABASE_ANON_KEY="$ANON_KEY"
 export DEMO_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+export DEMO_AI_CONSULTAS_DATABASE_URL="$(python3 "$(dirname "$0")/demo-configurar-asistente.py")"
 
-docker compose -f compose.demo.yml up -d --build
+compose_files=(-f compose.demo.yml)
+if [[ "${DEMO_AI_LOCAL:-0}" == 1 ]]; then
+  "$(dirname "$0")/demo-ai-bridge.sh"
+  compose_files+=(-f compose.demo.ai.yml)
+fi
+docker compose "${compose_files[@]}" up -d --build
+
+# El esquema base de Supabase puede preceder a nuevas migraciones de Alembic.
+# Hay varias ramas, por lo que se deben aplicar todas las revisiones finales.
+docker compose "${compose_files[@]}" exec -T backend alembic upgrade heads
