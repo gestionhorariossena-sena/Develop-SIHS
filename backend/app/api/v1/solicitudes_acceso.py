@@ -32,7 +32,7 @@ def crear_solicitud_acceso(
         raise HTTPException(status_code=404, detail="El rol solicitado no existe")
 
     if resultado == "YA_PENDIENTE":
-        raise HTTPException(status_code=409, detail="Ya existe una solicitud pendiente con ese correo")
+        raise HTTPException(status_code=400, detail="Ya existe una solicitud pendiente con ese correo")
 
     return resultado
 
