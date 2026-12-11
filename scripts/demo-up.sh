@@ -23,7 +23,8 @@ if ! curl --fail --silent --show-error --max-time 15 "${API_URL}/rest/v1/" >/dev
   exit 1
 fi
 
-export DEMO_DATABASE_URL="${DB_URL/127.0.0.1/host.docker.internal}"
+DEMO_DATABASE_URL="${DB_URL/127.0.0.1/host.docker.internal}"
+export DEMO_DATABASE_URL="${DEMO_DATABASE_URL/#postgresql:/postgresql+psycopg:}"
 export DEMO_SUPABASE_INTERNAL_URL="${API_URL/127.0.0.1/host.docker.internal}"
 export DEMO_SUPABASE_ANON_KEY="$ANON_KEY"
 export DEMO_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"

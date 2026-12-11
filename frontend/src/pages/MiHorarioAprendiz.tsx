@@ -95,8 +95,8 @@ export function MiHorarioAprendiz() {
   const [anotaciones, setAnotaciones] = useState<AnotacionHorario[]>([])
   const [errorAnotaciones, setErrorAnotaciones] = useState<string | null>(null)
 
-  // Selector de Trimestre: la carga inicial sigue siendo GET /mi-horario
-  // sin parámetros (comportamiento de siempre -- el vigente de la ficha).
+  // La carga inicial usa el período vigente de la API; el trimestre de la
+  // ficha puede estar desactualizado respecto de los bloques publicados.
   // Elegir una pestaña distinta dispara GET /mi-horario?idTrimestre=X.
   const [trimestres, setTrimestres] = useState<Trimestre[]>([])
   const [trimestreSeleccionado, setTrimestreSeleccionado] = useState<number | null>(null)
@@ -112,8 +112,10 @@ export function MiHorarioAprendiz() {
     apiGet<Ficha>('/ficha-usuario/mi-ficha')
       .then((fichaVinculada) => {
         setFicha(fichaVinculada)
-        setTrimestreSeleccionado(fichaVinculada.idTrimestre)
-        return apiGet<Horario[]>('/ficha-usuario/mi-horario')
+        return apiGet<Horario[]>('/ficha-usuario/mi-horario').then((publicados) => {
+          setTrimestreSeleccionado(publicados[0]?.idTrimestre ?? fichaVinculada.idTrimestre)
+          return publicados
+        })
       })
       .then(setHorarios)
       .catch((err: unknown) => {
@@ -150,7 +152,7 @@ export function MiHorarioAprendiz() {
     setActualizandoHorario(true)
     setError(null)
     try {
-      const ruta = trimestreSeleccionado == null || trimestreSeleccionado === ficha?.idTrimestre
+      const ruta = trimestreSeleccionado == null || trimestreSeleccionado === trimestreVigente?.idTrimestre
         ? '/ficha-usuario/mi-horario'
         : `/ficha-usuario/mi-horario?idTrimestre=${trimestreSeleccionado}`
       setHorarios(await apiGet<Horario[]>(ruta))
@@ -308,10 +310,8 @@ export function MiHorarioAprendiz() {
   // Mismo criterio que TrimestreRepository.obtener_vigente en el backend
   // (estado activo + hoy dentro del rango) -- solo para la etiqueta "actual"
   // de la pestaña, no decide qué datos se piden (eso ya lo resuelve la API).
-  const trimestreVigente = useMemo(() => {
-    const hoy = new Date().toISOString().slice(0, 10)
-    return trimestres.find((t) => t.estado === 'activo' && t.fechaInicio <= hoy && t.fechaFin >= hoy) ?? null
-  }, [trimestres])
+  const hoy = ahora.toISOString().slice(0, 10)
+  const trimestreVigente = trimestres.find((t) => t.estado === 'activo' && t.fechaInicio <= hoy && t.fechaFin >= hoy) ?? null
 
   const trimestresOrdenados = useMemo(
     () => [...trimestres].sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio)),
@@ -461,11 +461,19 @@ export function MiHorarioAprendiz() {
               <GridHorario
                 bloques={vista.bloques}
                 grid={vista.grid}
+                franjas={vista.franjas}
                 hayBloqueActivo={false}
                 soloLectura
+                ocultarFilasVacias
                 marcadoresPorBloqueId={marcadoresPorBloqueId}
                 onClicBloqueLectura={(bloqueId) => abrirOrganizador(idHorarioDeBloqueId(bloqueId))}
               />
+
+              {vista.bloques.length === 0 && (
+                <p className="py-8 text-center text-sm text-on-surface-variant">
+                  No hay clases publicadas para este período.
+                </p>
+              )}
 
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-on-surface-variant">
                 <span className="inline-flex items-center gap-1.5">

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { Horario } from '../../../../src/types/api'
-import { BLOQUES, DIAS } from '../../../../src/pages/horario/tipos'
 import {
   construirVistaSemanal,
   duracionHoras,
@@ -45,12 +44,13 @@ describe('construirVistaSemanal', () => {
     expect(vista.jornadas).toEqual(['Mañana'])
   })
 
-  it('un horario cuyo rango no calza con ningún bloque institucional va a sinUbicar', () => {
-    const vista = construirVistaSemanal([horario({ horaInicio: '07:00:00', horaFin: '08:30:00' })])
+  it('dibuja un rango real aunque no coincida con la plantilla del editor', () => {
+    const vista = construirVistaSemanal([horario({ horaInicio: '08:00:00', horaFin: '10:00:00', instructorNombre: 'Ana' })])
 
-    expect(vista.sinUbicar).toHaveLength(1)
-    expect(vista.bloques).toHaveLength(0)
-    expect(vista.grid.every((fila) => fila.every((celda) => celda === null))).toBe(true)
+    expect(vista.sinUbicar).toHaveLength(0)
+    expect(vista.franjas[0]).toMatchObject({ jornada: 'Mañana', horaInicio: '08:00', horaFin: '10:00' })
+    expect(vista.grid[0][0]).toBe('horario-1')
+    expect(vista.bloques[0].instructor).toBe('Ana')
   })
 
   it('acumula las jornadas de varios horarios sin duplicar y en orden Mañana/Tarde/Noche', () => {
@@ -63,11 +63,11 @@ describe('construirVistaSemanal', () => {
     expect(vista.jornadas).toEqual(['Mañana', 'Noche'])
   })
 
-  it('grid vacío tiene el tamaño BLOQUES x DIAS cuando no hay horarios', () => {
+  it('grid vacío no inventa franjas cuando no hay horarios', () => {
     const vista = construirVistaSemanal([])
 
-    expect(vista.grid).toHaveLength(BLOQUES.length)
-    expect(vista.grid[0]).toHaveLength(DIAS.length)
+    expect(vista.grid).toHaveLength(0)
+    expect(vista.franjas).toHaveLength(0)
   })
 })
 

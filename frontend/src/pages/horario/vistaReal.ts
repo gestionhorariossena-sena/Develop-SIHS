@@ -1,6 +1,5 @@
-import { crearGridVacio } from './gridLogic'
-import { BLOQUES } from './tipos'
-import type { BloqueClase, GridAsignaciones, Jornada } from './tipos'
+import { DIAS } from './tipos'
+import type { BloqueClase, BloqueHorario, GridAsignaciones, Jornada } from './tipos'
 import type { Horario } from '../../types/api'
 
 const ORDEN_JORNADA: Jornada[] = ['Mañana', 'Tarde', 'Noche']
@@ -8,10 +7,8 @@ const ORDEN_JORNADA: Jornada[] = ['Mañana', 'Tarde', 'Noche']
 export interface VistaSemanal {
   bloques: BloqueClase[]
   grid: GridAsignaciones
-  /** Horarios reales cuyo horaInicio/horaFin no calza con ninguno de los 6
-   * bloques institucionales -- no se pueden dibujar en la grilla (mismo
-   * caso que HistorialHorarios.tsx), pero sí cuentan para los cálculos
-   * del panel lateral (horas, instructores, próxima clase). */
+  franjas: BloqueHorario[]
+  /** Registros sin día válido o con horas inconsistentes. */
   sinUbicar: Horario[]
   /** Jornadas presentes en la grilla, en orden Mañana/Tarde/Noche -- para
    * el encabezado ("Jornada Diurna", "Mañana y Tarde", etc.). */
@@ -27,19 +24,46 @@ export interface VistaSemanal {
  * institucional (esta pantalla, y a futuro "Mi Horario" de instructor).
  */
 export function construirVistaSemanal(horarios: Horario[]): VistaSemanal {
-  const grid: GridAsignaciones = crearGridVacio()
+  const grid: GridAsignaciones = []
   const bloques: BloqueClase[] = []
+  const franjas: BloqueHorario[] = []
   const sinUbicar: Horario[] = []
   const jornadasPresentes = new Set<Jornada>()
+  const jornadaDe = (h: Horario): Jornada => {
+    const hora = Number(h.horaInicio.slice(0, 2))
+    return hora < 12 ? 'Mañana' : hora < 18 ? 'Tarde' : 'Noche'
+  }
 
-  for (const horario of horarios) {
-    const bloqueIdx = BLOQUES.findIndex(
-      (b) => b.horaInicio24 === horario.horaInicio && b.horaFin24 === horario.horaFin,
-    )
+  // La consulta puede traer rangos distintos de los seis del editor (por
+  // ejemplo 08:00–10:00). Cada rango real necesita su propia fila visible.
+  const ordenados = [...horarios].sort((a, b) =>
+    ORDEN_JORNADA.indexOf(jornadaDe(a)) - ORDEN_JORNADA.indexOf(jornadaDe(b))
+    || a.horaInicio.localeCompare(b.horaInicio)
+    || a.horaFin.localeCompare(b.horaFin),
+  )
+  const indicePorFranja = new Map<string, number>()
 
-    if (bloqueIdx === -1) {
+  for (const horario of ordenados) {
+    const diasValidos = horario.dias.filter((dia) => dia >= 1 && dia <= DIAS.length)
+    if (horario.horaFin <= horario.horaInicio || diasValidos.length === 0) {
       sinUbicar.push(horario)
       continue
+    }
+
+    const jornada = jornadaDe(horario)
+    const clave = `${jornada}|${horario.horaInicio}|${horario.horaFin}`
+    let bloqueIdx = indicePorFranja.get(clave)
+    if (bloqueIdx === undefined) {
+      bloqueIdx = franjas.length
+      indicePorFranja.set(clave, bloqueIdx)
+      franjas.push({
+        jornada,
+        horaInicio: horario.horaInicio.slice(0, 5),
+        horaFin: horario.horaFin.slice(0, 5),
+        horaInicio24: horario.horaInicio,
+        horaFin24: horario.horaFin,
+      })
+      grid.push(DIAS.map(() => null))
     }
 
     const id = `horario-${horario.idHorario}`
@@ -52,17 +76,18 @@ export function construirVistaSemanal(horarios: Horario[]): VistaSemanal {
       ambiente: horario.ambienteNombre ?? '—',
     })
 
-    jornadasPresentes.add(BLOQUES[bloqueIdx].jornada)
+    jornadasPresentes.add(jornada)
 
-    for (const dia of horario.dias) {
+    for (const dia of diasValidos) {
       const diaIdx = dia - 1
-      if (diaIdx >= 0 && diaIdx < 6) grid[bloqueIdx][diaIdx] = id
+      grid[bloqueIdx][diaIdx] = id
     }
   }
 
   return {
     bloques,
     grid,
+    franjas,
     sinUbicar,
     jornadas: ORDEN_JORNADA.filter((j) => jornadasPresentes.has(j)),
   }

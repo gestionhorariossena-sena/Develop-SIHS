@@ -108,6 +108,7 @@ def test_no_reasigna_cuenta_de_correo_existente(client, crear_rol, autenticar_co
     respuesta = client.post("/api/v1/instructores/alta/", headers=headers, json=_datos())
     assert respuesta.status_code == 200
     assert respuesta.json()["estado"] == "omitido"
+    assert "Recuperar contraseña" in respuesta.json()["detalle"]
 
 
 def _preview(client, headers, archivo, nombre="instructores.csv"):

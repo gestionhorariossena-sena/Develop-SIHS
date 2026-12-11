@@ -103,7 +103,12 @@ def generar_json(prompt: str) -> dict:
                 time.sleep(_ESPERA_REINTENTO)
                 continue
             # Mensaje propio (no el de httpx) para no arrastrar la URL con la key.
-            motivo = "credenciales" if estado in (401, 403) else "respuesta_http"
+            if estado in (401, 403):
+                motivo = "credenciales"
+            elif estado == 503:
+                motivo = "proveedor_no_disponible"
+            else:
+                motivo = "respuesta_http"
             raise AIServiceError(
                 f"Gemini respondió {estado}: {exc.response.text[:300]}",
                 motivo=motivo,

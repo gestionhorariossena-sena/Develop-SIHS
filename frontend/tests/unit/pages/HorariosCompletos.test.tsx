@@ -51,19 +51,21 @@ const OTRO_HORARIO: Horario = {
 }
 
 const apiGetMock = vi.fn()
+const apiPostMock = vi.fn()
 vi.mock('../../../src/services/api', () => ({
   apiGet: (...args: unknown[]) => apiGetMock(...args),
+  apiPost: (...args: unknown[]) => apiPostMock(...args),
   ApiError: class ApiError extends Error {},
 }))
 
-function mockeaBase(horarios: Horario[] = [HORARIO]) {
+function mockeaBase(horarios: Horario[] = [HORARIO], instructores: Usuario[] = [INSTRUCTOR], periodos: Trimestre[] = [TRIMESTRE]) {
   apiGetMock.mockImplementation((path: string) => {
     if (path === '/horarios/') return Promise.resolve(horarios)
     if (path === '/fichas/') return Promise.resolve([FICHA])
-    if (path === '/usuarios/') return Promise.resolve([INSTRUCTOR])
+    if (path === '/usuarios/') return Promise.resolve(instructores)
     if (path === '/ambientes') return Promise.resolve([AMBIENTE])
     if (path === '/sedes') return Promise.resolve([SEDE])
-    if (path === '/trimestres/') return Promise.resolve([TRIMESTRE])
+    if (path === '/trimestres/') return Promise.resolve(periodos)
     if (path === '/dias-semana/') return Promise.resolve(DIAS)
     if (path === '/horarios/auditoria-cruces') return Promise.resolve({ conflictos: [], resumen: { totalCruces: 0, tipos: [] } })
     if (path === '/usuarios/u1/carga-semanal') return Promise.resolve(CARGA_SEMANAL)
@@ -161,35 +163,35 @@ describe('HorariosCompletos', () => {
 
     await usuario.type(screen.getByLabelText('Buscar'), 'Taller')
 
-    expect(screen.queryByText('Erick Granados')).not.toBeInTheDocument()
-    expect(screen.getByText('Fredy Ardila')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).queryByText('Erick Granados')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Fredy Ardila')).toBeInTheDocument()
   })
 
   it('filtra por jornada y por trimestre', async () => {
     mockeaBase([HORARIO, OTRO_HORARIO])
     const usuario = userEvent.setup()
     renderConProviders(<HorariosCompletos />)
-    await screen.findByText('Erick Granados')
-    expect(screen.getByText('Fredy Ardila')).toBeInTheDocument()
+    await screen.findByText('3228973 B')
+    expect(within(screen.getByRole('table')).getByText('Fredy Ardila')).toBeInTheDocument()
 
     await usuario.selectOptions(screen.getByLabelText('Jornada'), 'Tarde')
 
-    expect(screen.queryByText('Erick Granados')).not.toBeInTheDocument()
-    expect(screen.getByText('Fredy Ardila')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).queryByText('Erick Granados')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Fredy Ardila')).toBeInTheDocument()
 
     await usuario.selectOptions(screen.getByLabelText('Jornada'), 'Todas')
     await usuario.click(screen.getByRole('button', { name: 'Más filtros' }))
-    await usuario.selectOptions(screen.getByLabelText('Período académico'), 'Trimestre 1')
+    await usuario.selectOptions(within(screen.getByRole('region', { name: 'Filtros de horarios' })).getByLabelText('Período académico'), 'Trimestre 1')
 
-    expect(screen.getByText('Erick Granados')).toBeInTheDocument()
-    expect(screen.getByText('Fredy Ardila')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Erick Granados')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Fredy Ardila')).toBeInTheDocument()
   })
 
   it('sincroniza filtros, página y drawer con la URL', async () => {
     mockeaBase([HORARIO, OTRO_HORARIO])
     const usuario = userEvent.setup()
     renderConProviders(<HorariosCompletos />, ['/horarios/completos?q=Erick&jornada=manana&pagina=2'])
-    expect(await screen.findByText('Erick Granados')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Ver detalle del horario de la ficha 3228973 B' })).toBeInTheDocument()
     await usuario.click(screen.getByRole('button', { name: 'Ver detalle del horario de la ficha 3228973 B' }))
     expect(await screen.findByRole('dialog', { name: 'Horario #7' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Calendario' })).toHaveAttribute('href', expect.stringContaining('q=Erick'))
@@ -304,6 +306,37 @@ describe('HorariosCompletos', () => {
     const tarjeta = screen.getByRole('dialog', { name: 'Horario #7' })
     expect(within(tarjeta).getByRole('region', { name: 'Ubicación en la semana' })).toBeInTheDocument()
     expect(within(tarjeta).getByRole('button', { name: 'Publicar bloque' })).toBeInTheDocument()
+  })
+
+  it('publica los tres borradores de Ana desde el panel donde selecciona al instructor', async () => {
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    apiPostMock.mockResolvedValueOnce({ publicados: 3, instructores: 1, fichas: 1 })
+    const ana = { ...INSTRUCTOR, nombre: 'Ana Torres Prueba' }
+    const periodoAna = { ...TRIMESTRE, idTrimestre: 2, nombre: 'Período de Ana', estado: 'planeado' as const }
+    mockeaBase([
+      { ...HORARIO, idHorario: 8, idTrimestre: 2, publicado: false, instructorNombre: ana.nombre },
+      { ...HORARIO, idHorario: 9, idTrimestre: 2, horaInicio: '09:00:00', horaFin: '12:00:00', publicado: false, instructorNombre: ana.nombre },
+      { ...HORARIO, idHorario: 10, idTrimestre: 2, horaInicio: '12:00:00', horaFin: '15:00:00', publicado: false, instructorNombre: ana.nombre },
+      { ...OTRO_HORARIO, publicado: false },
+    ], [ana], [TRIMESTRE, periodoAna])
+    const usuario = userEvent.setup()
+    renderConProviders(<HorariosCompletos />, ['/horarios/completos?perspectiva=instructor'])
+
+    await usuario.selectOptions(await screen.findByLabelText('Seleccionar instructor'), ana.nombre)
+    expect(await screen.findByText('3 bloques en el contexto actual')).toBeInTheDocument()
+    const panel = screen.getByRole('group', { name: 'Publicar horario completo del instructor' })
+    expect(within(panel).getByText('Publicar horario completo de Ana Torres Prueba')).toBeInTheDocument()
+    expect(within(panel).getByText('Período: Período de Ana')).toBeInTheDocument()
+    await usuario.click(within(panel).getByRole('button', { name: 'Publicar los 3 bloques en borrador' }))
+
+    await waitFor(() => expect(apiPostMock).toHaveBeenCalledWith('/horarios/publicar-lote', {
+      idTrimestre: 2, idInstructor: 'u1',
+    }))
+    expect(confirmar).toHaveBeenCalled()
+    expect(await within(panel).findByRole('button', { name: 'Publicar los 0 bloques en borrador' })).toBeDisabled()
+    await usuario.click(screen.getByRole('button', { name: 'Abrir bloque #8' }))
+    expect(screen.getByRole('button', { name: 'Retirar de publicación' })).toBeInTheDocument()
+    confirmar.mockRestore()
   })
 
   it('con ?id= en la URL, abre el drawer directo (deep link desde Calendario general)', async () => {

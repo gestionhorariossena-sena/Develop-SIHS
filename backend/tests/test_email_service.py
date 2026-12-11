@@ -82,4 +82,4 @@ def test_envia_la_contrasena_temporal_en_el_cuerpo_del_correo(monkeypatch):
 
     cuerpo = _cuerpo_texto_plano(mensaje_raw)
     assert "tmp-Xy9!23" in cuerpo
-    assert "48 horas" in cuerpo
+    assert "Deberás cambiar esta contraseña" in cuerpo

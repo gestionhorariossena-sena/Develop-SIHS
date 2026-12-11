@@ -83,6 +83,13 @@ describe('getUserFriendlyApiMessage', () => {
     })
     expect(sinConexion).toContain('No se pudo contactar')
     expect(sinConexion).not.toContain('falta configurarlo')
+
+    const proveedorNoDisponible = getUserFriendlyApiMessage(503, undefined, {
+      motivo: 'proveedor_no_disponible',
+      mensaje: 'Gemini respondió 503: UNAVAILABLE',
+    })
+    expect(proveedorNoDisponible).toContain('no está disponible temporalmente')
+    expect(proveedorNoDisponible).not.toContain('no se pudo procesar')
   })
 
   it('sí muestra el detail cuando está escrito para quien lo lee (400/404/409/422)', async () => {

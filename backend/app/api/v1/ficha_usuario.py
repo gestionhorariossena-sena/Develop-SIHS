@@ -67,8 +67,8 @@ def obtener_mi_horario(
     GET /horarios/ para Coordinador/Administrador -- ver
     HorarioService.a_response.
 
-    `idTrimestre` es opcional: sin él, mantiene el comportamiento de
-    siempre (solo responde algo si la ficha está en el trimestre vigente).
+    `idTrimestre` es opcional: sin él, muestra los bloques del período
+    vigente para la ficha vinculada, igual que Mi horario del instructor.
     Con él, se usa para que el Aprendiz pueda ver un trimestre histórico
     específico de su propia ficha (selector de Trimestre en la UI) -- los
     horarios ya traen su propio idTrimestre, independiente del que tenga

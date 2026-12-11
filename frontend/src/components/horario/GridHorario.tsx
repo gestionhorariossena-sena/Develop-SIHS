@@ -1,5 +1,5 @@
 import { BLOQUES, DIAS } from '../../pages/horario/tipos'
-import type { BloqueClase, GridAsignaciones, Jornada, PosicionCelda } from '../../pages/horario/tipos'
+import type { BloqueClase, BloqueHorario, GridAsignaciones, Jornada, PosicionCelda } from '../../pages/horario/tipos'
 import { CeldaHorario } from './CeldaHorario'
 
 // Sin variante `dark:` a propósito — mismo tono en claro y oscuro (ver
@@ -26,6 +26,8 @@ const ESTILO_COLUMNAS = { gridTemplateColumns: 'minmax(64px, 88px) repeat(6, min
 interface GridHorarioProps {
   bloques: BloqueClase[]
   grid: GridAsignaciones
+  /** Franjas reales para vistas de consulta; el editor conserva la plantilla institucional. */
+  franjas?: BloqueHorario[]
   hayBloqueActivo: boolean
   /** Modo historial/exportación: celdas sin interacción, sin botón de quitar. */
   soloLectura?: boolean
@@ -51,6 +53,7 @@ interface GridHorarioProps {
 export function GridHorario({
   bloques,
   grid,
+  franjas = BLOQUES,
   hayBloqueActivo,
   soloLectura = false,
   bloquesSoloLecturaIds,
@@ -75,7 +78,7 @@ export function GridHorario({
       </div>
 
       {(['Mañana', 'Tarde', 'Noche'] as const).map((jornada) => {
-        const indicesJornada = BLOQUES.map((b, i) => (b.jornada === jornada ? i : -1)).filter((i) => i !== -1)
+        const indicesJornada = franjas.map((b, i) => (b.jornada === jornada ? i : -1)).filter((i) => i !== -1)
         const indices = ocultarFilasVacias
           ? indicesJornada.filter((bloqueIdx) => grid[bloqueIdx].some(Boolean))
           : indicesJornada
@@ -93,14 +96,14 @@ export function GridHorario({
               <div key={bloqueIdx}>
                 <div className="grid gap-px bg-slate-200 dark:bg-slate-700" style={ESTILO_COLUMNAS}>
                   <div className={`${fondos.celda} flex flex-col justify-center px-2 py-2 text-xs font-semibold text-slate-900`}>
-                    <span className="truncate">{BLOQUES[bloqueIdx].horaInicio}</span>
-                    <span className="truncate">– {BLOQUES[bloqueIdx].horaFin}</span>
+                    <span className="truncate">{franjas[bloqueIdx].horaInicio}</span>
+                    <span className="truncate">– {franjas[bloqueIdx].horaFin}</span>
                   </div>
 
                   {DIAS.map((dia, diaIdx) => {
                     const bloqueId = grid[bloqueIdx][diaIdx]
                     const bloqueCelda = bloqueId ? bloques.find((b) => b.id === bloqueId) : undefined
-                    const { horaInicio, horaFin } = BLOQUES[bloqueIdx]
+                    const { horaInicio, horaFin } = franjas[bloqueIdx]
 
                     return (
                       <CeldaHorario

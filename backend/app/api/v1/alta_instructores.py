@@ -67,15 +67,17 @@ def diagnosticar_alta(actor: Usuario = Depends(require_admin_o_coordinador)):
 def _alta(db: Session, datos: InstructorAlta, actor: Usuario) -> dict:
     correo = str(datos.correo).strip().lower()
     # Nunca cambiar contraseñas ni asignar permisos a cuentas ya existentes.
-    if UsuarioRepository.obtener_por_email(db, correo) or UsuarioRepository.obtener_por_numero_documento(db, datos.documento):
-        return {"correo": correo, "estado": "omitido", "detalle": "Ya existe un usuario con ese correo o documento."}
+    if UsuarioRepository.obtener_por_email(db, correo):
+        return {"correo": correo, "estado": "omitido", "detalle": "Ya existe una cuenta con ese correo. Para recuperar el acceso, usa Recuperar contraseña; la importación no reenvía claves temporales."}
+    if UsuarioRepository.obtener_por_numero_documento(db, datos.documento):
+        return {"correo": correo, "estado": "omitido", "detalle": "El documento ya está registrado en otra cuenta. Revisa los datos antes de intentar de nuevo."}
     if buscar_usuario_supabase_por_email(correo):
-        return {"correo": correo, "estado": "omitido", "detalle": "El correo ya tiene una cuenta de acceso."}
+        return {"correo": correo, "estado": "omitido", "detalle": "El correo ya tiene una cuenta de acceso. Usa Recuperar contraseña; la importación no reenvía claves temporales."}
 
     clave = secrets.token_urlsafe(18)
     auth, creado = crear_o_recuperar_usuario_supabase(correo, clave)
     if not creado:
-        return {"correo": correo, "estado": "omitido", "detalle": "El correo ya tiene una cuenta de acceso."}
+        return {"correo": correo, "estado": "omitido", "detalle": "El correo ya tiene una cuenta de acceso. Usa Recuperar contraseña; la importación no reenvía claves temporales."}
 
     try:
         rol = db.query(Rol).filter(Rol.nombre == "Instructor").first()

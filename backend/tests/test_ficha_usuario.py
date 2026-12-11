@@ -159,6 +159,65 @@ def test_mi_horario_caso_feliz(client, db_session, autenticar_como, crear_usuari
     assert cuerpo[0]["dias"] == [1]
 
 
+def test_publicar_horario_del_instructor_tambien_lo_muestra_al_aprendiz_con_ficha_desactualizada(
+    client, db_session, autenticar_como, crear_ficha
+):
+    _crear_tablas_horario(db_session)
+    ficha = crear_ficha(codigo="FICHA-PUBLICACION")
+    trimestre_horario = ficha.idTrimestre
+    instructor, headers_instructor = autenticar_como("Instructor")
+    aprendiz, headers_aprendiz = autenticar_como("Aprendiz")
+    _, headers_coordinador = autenticar_como("Coordinador")
+
+    db_session.add_all([
+        Sede(id=1, nombre="Sede Norte", direccion="Calle 1", tipo="principal"),
+        Ambiente(id=1, numero_ambiente=101, nombre="Ambiente", tipo_ambiente="regular", estado_ambiente="disponible", sede_id=1),
+        Jornada(idJornada=1, nombreJornada="Mañana"),
+        DiaSemana(idDia=1, nombreDia="Lunes"),
+        ResultadoAprendizaje(idResultado=9, descripcion="Resultado A", codigo="RA-9", idCompetencia=1, horasAsignadas=10),
+        FichaUsuario(idFicha=ficha.idFicha, idUsuario=aprendiz.idUsuario),
+    ])
+    db_session.commit()
+    db_session.add(Horario(
+        idHorario=100, horaInicio=time(8, 0), horaFin=time(10, 0), idJornada=1,
+        idTrimestre=trimestre_horario, idAmbiente=1, idInstructor=instructor.idUsuario,
+        idFicha=ficha.idFicha, idResultado=9, activo=True, publicado=False,
+    ))
+    db_session.execute(horario_dia.insert().values(idHorario=100, idDia=1))
+    db_session.commit()
+
+    # Una ficha puede haber cambiado de trimestre después de programar el
+    # bloque. La visibilidad de ambos roles debe seguir el mismo Horario.
+    anterior = Trimestre(
+        nombre="Período anterior", fechaInicio=date.today() - timedelta(days=270),
+        fechaFin=date.today() - timedelta(days=180), estado="finalizado",
+    )
+    db_session.add(anterior)
+    db_session.commit()
+    ficha.idTrimestre = anterior.idTrimestre
+    db_session.commit()
+
+    def ids(ruta, headers):
+        respuesta = client.get(ruta, headers=headers)
+        assert respuesta.status_code == 200
+        return [bloque["idHorario"] for bloque in respuesta.json()]
+
+    ruta_instructor = "/api/v1/usuarios/me/horarios"
+    ruta_aprendiz = "/api/v1/ficha-usuario/mi-horario"
+    assert ids(ruta_instructor, headers_instructor) == []
+    assert ids(ruta_aprendiz, headers_aprendiz) == []
+
+    publicado = client.post(
+        "/api/v1/horarios/publicar-lote", json={"idTrimestre": trimestre_horario},
+        headers=headers_coordinador,
+    )
+    assert publicado.status_code == 200
+    assert publicado.json()["publicados"] == 1
+    assert ids(ruta_instructor, headers_instructor) == [100]
+    assert ids(ruta_aprendiz, headers_aprendiz) == [100]
+    assert ids(f"{ruta_aprendiz}?idTrimestre={anterior.idTrimestre}", headers_aprendiz) == []
+
+
 def test_mi_horario_con_idtrimestre_filtra_por_ese_trimestre(
     client, db_session, autenticar_como, crear_usuario, crear_ficha
 ):

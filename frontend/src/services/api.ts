@@ -95,6 +95,8 @@ export function getUserFriendlyApiMessage(status: number, fallback?: string, det
             return 'El asistente con IA tardó demasiado en responder. Vuelve a intentarlo; si el archivo es muy grande, prueba con menos columnas o divídelo en partes.'
           case 'conexion':
             return 'No se pudo contactar al asistente con IA. Verifica la conexión del servidor e inténtalo otra vez en unos minutos.'
+          case 'proveedor_no_disponible':
+            return 'El servicio de IA no está disponible temporalmente. Inténtalo de nuevo en unos minutos.'
           case 'respuesta_invalida':
           case 'respuesta_http':
             return 'El asistente con IA devolvió una respuesta que no se pudo procesar. Inténtalo otra vez; si sigue igual, avisa al administrador del sistema.'

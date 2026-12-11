@@ -179,6 +179,20 @@ describe('MiHorarioAprendiz', () => {
       expect(screen.getByText(/Trimestre actual/)).toBeInTheDocument()
     })
 
+    it('selecciona el período publicado aunque la ficha conserve otro trimestre', async () => {
+      const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      mockearRespuestas({
+        ficha: { ...FICHA, idTrimestre: 2, trimestre: TRIMESTRE_HISTORICO },
+        horarios: [crearHorario({ idTrimestre: 1 })],
+      })
+      renderConProviders(<MiHorarioAprendiz />)
+
+      expect(await screen.findByText(/Trimestre actual/)).toBeInTheDocument()
+      apiGetMock.mockClear()
+      await usuario.click(screen.getByRole('button', { name: 'Actualizar horario' }))
+      await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/ficha-usuario/mi-horario'))
+    })
+
     it('al elegir otro trimestre, pide ese idTrimestre y repinta la grilla', async () => {
       const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
       mockearRespuestas({
@@ -225,6 +239,18 @@ describe('MiHorarioAprendiz', () => {
     // buscar el texto suelto, que también aparece en "Próxima clase" y
     // "Mis instructores".
     expect(screen.getByTitle(/Carlos Morales · Laboratorio 302/)).toBeInTheDocument()
+  })
+
+  it('muestra en la grilla la clase de Ana de 08:00 a 10:00', async () => {
+    mockearRespuestas({ horarios: [crearHorario({
+      horaInicio: '08:00:00', horaFin: '10:00:00', instructorNombre: 'Ana',
+    })] })
+    renderConProviders(<MiHorarioAprendiz />)
+
+    await screen.findByText('Ficha 2874521')
+    expect(screen.getByRole('button', { name: /Lunes, 08:00 – 10:00: RA-1/ })).toHaveAttribute(
+      'title', expect.stringContaining('Ana · Laboratorio 302'),
+    )
   })
 
   it('calcula el resumen semanal (horas, materias, docentes) sobre los datos reales', async () => {

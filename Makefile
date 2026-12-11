@@ -1,4 +1,4 @@
-.PHONY: test-up test-run test-down test-reset test-logs demo-up demo-reset demo-down demo-urls demo-info
+.PHONY: test-up test-run test-down test-reset test-logs demo-up demo-reset demo-down demo-dow demo-urls demo-info
 
 # PostgreSQL exclusivo para pruebas de integración. No usa Supabase ni la
 # configuración local del desarrollador.
@@ -23,13 +23,15 @@ test-logs:
 	$(TEST_COMPOSE) logs --tail=150 postgres-test
 
 demo-up:
-	bash scripts/demo-up.sh
+	bash scripts/with-docker-access.sh demo-up
 
 demo-reset:
-	bash scripts/demo-reset.sh
+	bash scripts/with-docker-access.sh demo-reset
 
 demo-down:
-	bash scripts/demo-down.sh
+	bash scripts/with-docker-access.sh demo-down
+
+demo-dow: demo-down
 
 demo-urls:
 	@printf '%s\n' \

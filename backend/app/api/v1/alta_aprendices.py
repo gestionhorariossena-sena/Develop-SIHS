@@ -119,7 +119,7 @@ def _revisar_fila(db: Session, datos: AprendizAlta) -> str | None:
     if datos.programaFormacion and datos.programaFormacion.casefold() != ficha.programa.nombrePrograma.casefold():
         return f"El programa no coincide con el de la ficha {datos.codigoFicha}."
     if UsuarioRepository.obtener_por_email(db, str(datos.correo).lower()):
-        return "Ya existe una cuenta con ese correo."
+        return "Ya existe una cuenta con ese correo. Para recuperar el acceso, usa Recuperar contraseña; la importación no reenvía claves temporales."
     if UsuarioRepository.obtener_por_numero_documento(db, datos.documento):
         return "El documento ya está registrado."
     return None
@@ -199,11 +199,11 @@ def crear_aprendiz(
         raise HTTPException(503, "Configura SMTP para enviar las credenciales temporales.")
     try:
         if buscar_usuario_supabase_por_email(correo):
-            return {"correo": correo, "estado": "omitido", "detalle": "Ya existe una identidad en Supabase Auth."}
+            return {"correo": correo, "estado": "omitido", "detalle": "Ya existe una cuenta de acceso. Usa Recuperar contraseña; la importación no reenvía claves temporales."}
         clave = secrets.token_urlsafe(18)
         auth, creado = crear_o_recuperar_usuario_supabase(correo, clave)
         if not creado:
-            return {"correo": correo, "estado": "omitido", "detalle": "La identidad ya existe."}
+            return {"correo": correo, "estado": "omitido", "detalle": "La cuenta de acceso ya existe. Usa Recuperar contraseña; la importación no reenvía claves temporales."}
     except Exception as exc:
         logger.exception("No fue posible crear identidad de aprendiz")
         raise HTTPException(503, "No se pudo crear el acceso en Supabase.") from exc

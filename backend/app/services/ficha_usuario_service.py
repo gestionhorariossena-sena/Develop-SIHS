@@ -46,10 +46,10 @@ class FichaUsuarioService:
         la grilla semanal de MiHorarioAprendiz.tsx. None si no tiene
         ficha vinculada (mismo criterio que obtener_mi_ficha).
 
-        Sin `id_trimestre`: comportamiento histórico -- solo responde algo
-        si la ficha sigue en el trimestre vigente (si ya avanzó de
-        trimestre y nadie actualizó la ficha, no se muestra nada "viejo"
-        por accidente).
+        Sin `id_trimestre`: usa el período vigente de los horarios, igual
+        que Mi horario del instructor. La ficha puede conservar otro
+        idTrimestre tras avanzar de fase; eso no debe ocultar un bloque
+        vigente que ya fue publicado para sus aprendices.
 
         Con `id_trimestre`: selector de Trimestre del Aprendiz -- se
         ignora el trimestre actual de la ficha y se consulta directo por
@@ -65,10 +65,10 @@ class FichaUsuarioService:
             return HorarioRepository.obtener_publicados_por_ficha(db, ficha.idFicha, id_trimestre=id_trimestre)
 
         vigente = TrimestreRepository.obtener_vigente(db)
-        if vigente is None or ficha.idTrimestre != vigente.idTrimestre:
+        if vigente is None:
             return []
 
-        return HorarioRepository.obtener_publicados_por_ficha(db, ficha.idFicha)
+        return HorarioRepository.obtener_publicados_por_ficha(db, ficha.idFicha, id_trimestre=vigente.idTrimestre)
 
     @staticmethod
     def obtener_voceros(db, id_ficha):

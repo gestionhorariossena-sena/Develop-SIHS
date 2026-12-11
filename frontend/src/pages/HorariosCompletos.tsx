@@ -14,6 +14,18 @@ import { filtrarHorarios, jornadaDeHorario } from './horario/filtrosGestionarHor
 import { escribirGestionarHorariosQuery, leerGestionarHorariosQuery, normalizarRutaHorarioLegada, type GestionarHorariosQuery, type JornadaQuery } from './horario/gestionarHorariosQuery'
 import type { Ambiente, AuditoriaCrucesResponse, Ficha, Usuario } from '../types/api'
 
+interface PublicacionInstructor {
+  periodos: number[]
+  periodoSeleccionado: number
+  nombrePeriodo: (id: number) => string
+  seleccionarPeriodo: (id: number) => void
+  borradores: number
+  publicando: boolean
+  publicar: () => void
+  resultado: string | null
+  error: string | null
+}
+
 const POR_PAGINA = 10
 
 function badgeEstadoPublicacion(publicado: boolean) {
@@ -22,7 +34,7 @@ function badgeEstadoPublicacion(publicado: boolean) {
     : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
 }
 
-function PerspectivaContextual({ perspectiva, query, fichas, instructores, ambientes, horarios, auditoria, cargandoAuditoria, errorAuditoria, actualizarQuery }: { perspectiva: Exclude<GestionarHorariosQuery['perspectiva'], 'bloques'>; query: GestionarHorariosQuery; fichas: Ficha[]; instructores: Usuario[]; ambientes: Ambiente[]; horarios: import('../types/api').Horario[]; auditoria: AuditoriaCrucesResponse | null; cargandoAuditoria: boolean; errorAuditoria: string | null; actualizarQuery: (cambios: Partial<GestionarHorariosQuery>) => void }) {
+function PerspectivaContextual({ perspectiva, query, fichas, instructores, ambientes, horarios, auditoria, cargandoAuditoria, errorAuditoria, actualizarQuery, publicacionInstructor }: { perspectiva: Exclude<GestionarHorariosQuery['perspectiva'], 'bloques'>; query: GestionarHorariosQuery; fichas: Ficha[]; instructores: Usuario[]; ambientes: Ambiente[]; horarios: import('../types/api').Horario[]; auditoria: AuditoriaCrucesResponse | null; cargandoAuditoria: boolean; errorAuditoria: string | null; actualizarQuery: (cambios: Partial<GestionarHorariosQuery>) => void; publicacionInstructor?: PublicacionInstructor }) {
   const id = perspectiva === 'ficha' ? query.idFicha : perspectiva === 'instructor' ? query.idInstructor : query.idAmbiente
   const opciones = perspectiva === 'ficha' ? fichas.map((item) => [String(item.idFicha), item.codigoFicha]) : perspectiva === 'instructor' ? instructores.map((item) => [item.idUsuario, item.nombre]) : ambientes.map((item) => [String(item.idAmbiente), item.nombreAmbiente])
   const clave = perspectiva === 'ficha' ? 'idFicha' : perspectiva === 'instructor' ? 'idInstructor' : 'idAmbiente'
@@ -40,6 +52,27 @@ function PerspectivaContextual({ perspectiva, query, fichas, instructores, ambie
         <p className="text-sm font-semibold text-on-surface">{horarios.length} bloque{horarios.length === 1 ? '' : 's'} en el contexto actual</p>
         <div className="flex flex-wrap gap-2">{horarios.map((horario) => <button key={horario.idHorario} type="button" onClick={() => actualizarQuery({ idHorario: String(horario.idHorario) })} className="rounded-lg border border-outline px-2 py-1 text-xs font-semibold text-primary">Abrir bloque #{horario.idHorario}</button>)}</div>
       </div>
+      {perspectiva === 'instructor' && publicacionInstructor && (
+        <div className="mb-4 rounded-xl border border-primary/30 bg-primary-container p-4" role="group" aria-label="Publicar horario completo del instructor">
+          <p className="text-sm font-semibold text-on-primary-container">Publicar horario completo de {instructores.find((item) => item.idUsuario === id)?.nombre ?? 'este instructor'}</p>
+          <p className="mt-1 text-xs text-on-primary-container">{publicacionInstructor.borradores} bloque{publicacionInstructor.borradores === 1 ? '' : 's'} activo{publicacionInstructor.borradores === 1 ? '' : 's'} en borrador. Los bloques publicados ya no se vuelven a publicar.</p>
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            {publicacionInstructor.periodos.length > 1 && (
+              <label className="flex flex-col gap-1 text-xs font-medium text-on-primary-container">Período de los borradores
+                <select aria-label="Período del horario de este instructor" value={publicacionInstructor.periodoSeleccionado} onChange={(evento) => publicacionInstructor.seleccionarPeriodo(Number(evento.target.value))} className="rounded-lg border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface">
+                  {publicacionInstructor.periodos.map((periodo) => <option key={periodo} value={periodo}>{publicacionInstructor.nombrePeriodo(periodo)}</option>)}
+                </select>
+              </label>
+            )}
+            {publicacionInstructor.periodos.length === 1 && <span className="self-center text-xs text-on-primary-container">Período: {publicacionInstructor.nombrePeriodo(publicacionInstructor.periodoSeleccionado)}</span>}
+            <button type="button" onClick={publicacionInstructor.publicar} disabled={!publicacionInstructor.borradores || publicacionInstructor.publicando} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:opacity-50">
+              {publicacionInstructor.publicando ? 'Publicando…' : `Publicar los ${publicacionInstructor.borradores} bloques en borrador`}
+            </button>
+          </div>
+          {publicacionInstructor.resultado && <p role="status" className="mt-3 text-sm text-on-primary-container">{publicacionInstructor.resultado}</p>}
+          {publicacionInstructor.error && <p role="alert" className="mt-3 text-sm text-error">{publicacionInstructor.error}</p>}
+        </div>
+      )}
       {errorAuditoria ? <p role="status" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">No se pudo consultar los Conflictos: {errorAuditoria}</p> : cargandoAuditoria ? <p role="status" className="mb-4 rounded-xl border border-outline-variant p-3 text-sm text-on-surface-variant dark:border-slate-700">Cargando Conflictos del contexto…</p> : conflictos.length === 0 ? <p className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">Conflictos: no hay conflictos para este contexto.</p> : <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"><p className="font-semibold">Conflictos: {conflictos.length} detectado{conflictos.length === 1 ? '' : 's'}.</p>{conflictos.map((conflicto, indice) => <p key={`${conflicto.idHorario}-${conflicto.tipo}-${indice}`} className="mt-1">{conflicto.mensaje}</p>)}</div>}
       {perspectiva === 'instructor' ? <GridSemanalInstructor horarios={horarios} jornadasVisibles={['Mañana', 'Tarde', 'Noche']} aprendicesPorFicha={aprendicesPorFicha} mostrarDetalle={false} /> : <GridHorario bloques={bloques} grid={grid} hayBloqueActivo={false} soloLectura onClicBloqueLectura={(idBloque) => actualizarQuery({ idHorario: idBloque })} />}
     </>}
@@ -67,11 +100,15 @@ export function HorariosCompletos() {
   const { horarios, fichas, instructores, ambientes, sedes, trimestres, diasSemana, auditoria, cargandoAuditoria, errorAuditoria, cargando, error, erroresCatalogos, actualizarHorario, marcarLotePublicado } = useGestionarHorariosData()
   const [mostrarFiltrosAvanzados, setMostrarFiltrosAvanzados] = useState(false)
   const [periodoPublicar, setPeriodoPublicar] = useState('')
+  const [periodoInstructorPublicar, setPeriodoInstructorPublicar] = useState(0)
   const [instructorPublicar, setInstructorPublicar] = useState('')
   const [publicandoLote, setPublicandoLote] = useState(false)
   const [resultadoLote, setResultadoLote] = useState<string | null>(null)
   const [errorLote, setErrorLote] = useState<string | null>(null)
-  function actualizarQuery(cambios: Partial<GestionarHorariosQuery>, reiniciarPagina = false) { setSearchParams(escribirGestionarHorariosQuery({ ...query, ...cambios, pagina: reiniciarPagina ? 1 : (cambios.pagina ?? query.pagina) })) }
+  function actualizarQuery(cambios: Partial<GestionarHorariosQuery>, reiniciarPagina = false) {
+    if (cambios.idInstructor !== undefined && cambios.idInstructor !== query.idInstructor) setPeriodoInstructorPublicar(0)
+    setSearchParams(escribirGestionarHorariosQuery({ ...query, ...cambios, pagina: reiniciarPagina ? 1 : (cambios.pagina ?? query.pagina) }))
+  }
 
   const fichaPorId = new Map(fichas.map((ficha) => [ficha.idFicha, ficha]))
   const instructorPorId = new Map(instructores.map((usuario) => [usuario.idUsuario, usuario]))
@@ -90,22 +127,34 @@ export function HorariosCompletos() {
   // Publicación por período completo, independiente de la paginación y los filtros.
   const trimestreLote = Number(periodoPublicar || query.idTrimestre || trimestres.find((t) => t.estado === 'activo')?.idTrimestre || 0)
   const instructorLote = query.perspectiva === 'instructor' && query.idInstructor ? query.idInstructor : instructorPublicar
-  const instructorElegido = instructores.find((i) => i.idUsuario === instructorLote)
   const borradoresLote = horarios.filter((h) => h.idTrimestre === trimestreLote && h.activo && !h.publicado && (!instructorLote || h.idInstructor === instructorLote))
+  const idInstructorContexto = query.perspectiva === 'instructor' ? query.idInstructor : undefined
+  const bloquesInstructor = horarios.filter((h) => h.idInstructor === idInstructorContexto)
+  const periodosInstructor = [...new Set(bloquesInstructor.map((h) => h.idTrimestre))]
+  const periodosConBorradores = [...new Set(bloquesInstructor.filter((h) => h.activo && !h.publicado).map((h) => h.idTrimestre))]
+  const periodoInstructor = periodosInstructor.includes(periodoInstructorPublicar)
+    ? periodoInstructorPublicar
+    : periodosConBorradores.includes(Number(query.idTrimestre)) ? Number(query.idTrimestre)
+    : periodosConBorradores.includes(trimestreLote) ? trimestreLote
+    : periodosConBorradores[0] ?? periodosInstructor[0] ?? 0
+  const borradoresInstructor = bloquesInstructor.filter((h) => h.idTrimestre === periodoInstructor && h.activo && !h.publicado)
+  const nombrePeriodo = (id: number) => trimestres.find((t) => t.idTrimestre === id)?.nombre ?? `Período ${id}`
 
-  async function publicarHorarioCompleto() {
-    if (!trimestreLote || borradoresLote.length === 0 || publicandoLote) return
-    const destino = instructorLote ? 'de ' + (instructorElegido?.nombre ?? 'este instructor') : 'de TODOS los instructores'
-    if (!window.confirm('¿Publicar ' + borradoresLote.length + ' bloques ' + destino + ' del período seleccionado? Los instructores y aprendices podrán consultarlos.')) return
+  async function publicarHorarioCompleto(idTrimestre = trimestreLote, idInstructor = instructorLote) {
+    const borradores = horarios.filter((h) => h.idTrimestre === idTrimestre && h.activo && !h.publicado && (!idInstructor || h.idInstructor === idInstructor))
+    if (!idTrimestre || borradores.length === 0 || publicandoLote) return
+    const nombreInstructor = instructores.find((i) => i.idUsuario === idInstructor)?.nombre
+    const destino = idInstructor ? 'de ' + (nombreInstructor ?? 'este instructor') : 'de TODOS los instructores'
+    if (!window.confirm('¿Publicar ' + borradores.length + ' bloques ' + destino + ' del período ' + nombrePeriodo(idTrimestre) + '? Los instructores y aprendices podrán consultarlos.')) return
     setPublicandoLote(true)
     setErrorLote(null)
     setResultadoLote(null)
     try {
       const resultado = await apiPost<{ publicados: number; instructores: number; fichas: number }>('/horarios/publicar-lote', {
-        idTrimestre: trimestreLote,
-        ...(instructorLote ? { idInstructor: instructorLote } : {}),
+        idTrimestre,
+        ...(idInstructor ? { idInstructor } : {}),
       })
-      marcarLotePublicado(trimestreLote, instructorLote || undefined)
+      marcarLotePublicado(idTrimestre, idInstructor || undefined)
       setResultadoLote('Se publicaron ' + resultado.publicados + ' bloques de ' + resultado.instructores + ' instructor(es) en ' + resultado.fichas + ' ficha(s).')
     } catch (error) {
       setErrorLote(error instanceof ApiError ? error.message : 'No se pudo publicar el lote. No se modificaron los horarios.')
@@ -113,6 +162,18 @@ export function HorariosCompletos() {
       setPublicandoLote(false)
     }
   }
+
+  const publicacionContextual: PublicacionInstructor | undefined = idInstructorContexto ? {
+    periodos: periodosInstructor,
+    periodoSeleccionado: periodoInstructor,
+    nombrePeriodo,
+    seleccionarPeriodo: setPeriodoInstructorPublicar,
+    borradores: borradoresInstructor.length,
+    publicando: publicandoLote,
+    publicar: () => void publicarHorarioCompleto(periodoInstructor, idInstructorContexto),
+    resultado: resultadoLote,
+    error: errorLote,
+  } : undefined
 
   const horarioSeleccionado = query.idHorario ? horarios.find((horario) => horario.idHorario === Number(query.idHorario)) : undefined
 
@@ -213,7 +274,7 @@ export function HorariosCompletos() {
 
       {erroresCatalogos.length > 0 && <p role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">La tabla se muestra, pero no se pudieron cargar: {erroresCatalogos.join(', ')}. Los datos relacionados pueden aparecer como “Sin definir”.</p>}
       {error && <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error}</p>}
-      {cargando ? <p className="py-12 text-center text-sm text-on-surface-variant dark:text-slate-400">Cargando horarios…</p> : query.perspectiva !== 'bloques' ? <PerspectivaContextual perspectiva={query.perspectiva} query={query} fichas={fichas} instructores={instructores} ambientes={ambientes} horarios={visibles} auditoria={auditoria} cargandoAuditoria={cargandoAuditoria} errorAuditoria={errorAuditoria} actualizarQuery={actualizarQuery} /> : <div className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest dark:border-slate-700 dark:bg-slate-800"><div className="overflow-x-auto"><table className="w-full text-left text-sm md:min-w-[820px]"><thead className="bg-surface text-xs text-on-surface-variant dark:bg-slate-900 dark:text-slate-400"><tr><th className="px-4 py-3 font-medium">Ficha</th><th className="hidden px-4 py-3 font-medium md:table-cell">Instructor</th><th className="hidden px-4 py-3 font-medium md:table-cell">Ambiente</th><th className="hidden px-4 py-3 font-medium md:table-cell">Jornada</th><th className="hidden px-4 py-3 font-medium md:table-cell">Días</th><th className="hidden px-4 py-3 font-medium md:table-cell">Hora</th><th className="hidden px-4 py-3 font-medium md:table-cell">Período académico</th><th className="px-4 py-3 font-medium">Estado</th></tr></thead><tbody className="divide-y divide-outline-variant dark:divide-slate-700">{visiblesPagina.map((horario) => {
+      {cargando ? <p className="py-12 text-center text-sm text-on-surface-variant dark:text-slate-400">Cargando horarios…</p> : query.perspectiva !== 'bloques' ? <PerspectivaContextual perspectiva={query.perspectiva} query={query} fichas={fichas} instructores={instructores} ambientes={ambientes} horarios={visibles} auditoria={auditoria} cargandoAuditoria={cargandoAuditoria} errorAuditoria={errorAuditoria} actualizarQuery={actualizarQuery} publicacionInstructor={publicacionContextual} /> : <div className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest dark:border-slate-700 dark:bg-slate-800"><div className="overflow-x-auto"><table className="w-full text-left text-sm md:min-w-[820px]"><thead className="bg-surface text-xs text-on-surface-variant dark:bg-slate-900 dark:text-slate-400"><tr><th className="px-4 py-3 font-medium">Ficha</th><th className="hidden px-4 py-3 font-medium md:table-cell">Instructor</th><th className="hidden px-4 py-3 font-medium md:table-cell">Ambiente</th><th className="hidden px-4 py-3 font-medium md:table-cell">Jornada</th><th className="hidden px-4 py-3 font-medium md:table-cell">Días</th><th className="hidden px-4 py-3 font-medium md:table-cell">Hora</th><th className="hidden px-4 py-3 font-medium md:table-cell">Período académico</th><th className="px-4 py-3 font-medium">Estado</th></tr></thead><tbody className="divide-y divide-outline-variant dark:divide-slate-700">{visiblesPagina.map((horario) => {
         const color = colorParaBloque(String(horario.idHorario))
         const expandido = horario.idHorario === Number(query.idHorario)
         const jornada = jornadaDeHorario(horario)

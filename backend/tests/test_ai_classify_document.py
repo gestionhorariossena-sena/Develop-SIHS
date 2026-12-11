@@ -96,6 +96,25 @@ def test_error_http_no_expone_la_api_key(monkeypatch):
     assert "429" in str(excinfo.value)
 
 
+def test_gemini_503_tras_reintento_se_identifica_como_indisponibilidad(monkeypatch):
+    monkeypatch.setattr("app.ai.client.settings.gemini_api_key", "key-de-prueba")
+    monkeypatch.setattr("app.ai.client.time.sleep", lambda _: None)
+    llamadas = []
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        llamadas.append(url)
+        return _RespuestaFalsa(503, texto='{"error":{"status":"UNAVAILABLE"}}')
+
+    monkeypatch.setattr("app.ai.client.httpx.post", fake_post)
+
+    with pytest.raises(AIServiceError) as excinfo:
+        generar_json("cualquier prompt")
+
+    assert len(llamadas) == 2
+    assert excinfo.value.motivo == "proveedor_no_disponible"
+    assert "503" in str(excinfo.value)
+
+
 def test_clasificacion_invalida_falla_la_validacion_de_pydantic(monkeypatch):
     monkeypatch.setattr("app.ai.client.settings.gemini_api_key", "key-de-prueba")
 

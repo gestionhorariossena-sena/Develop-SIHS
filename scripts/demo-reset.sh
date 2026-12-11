@@ -2,5 +2,5 @@
 set -euo pipefail
 
 supabase start >/dev/null
-supabase db reset --local --sql-paths ./seed.sql
+supabase db reset --sql-paths ./seed.sql
 "$(dirname "$0")/demo-up.sh"
