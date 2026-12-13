@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import { EncabezadoCatalogo } from '../components/EncabezadoCatalogo'
 import { IndicadoresResumen } from '../components/IndicadoresResumen'
 import { DrawerRelacionados, SeccionDrawer } from '../components/relacionados/DrawerRelacionados'
 import { GridHorario } from '../components/horario/GridHorario'
@@ -253,31 +254,12 @@ export function Ambientes() {
 
  return (
  <AppShell activo="Datos académicos">
- <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
- <div>
- <nav className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
- <Link to="/dashboard" className="hover:text-primary">Inicio</Link>
- <span>/</span>
- <span className="text-on-surface">Ambientes</span>
- </nav>
- <div className="flex flex-wrap items-center gap-2">
- <h1 className="text-2xl font-bold text-on-surface">Ambientes</h1>
- {!cargando && ambientes.length > 0 && (
- <span className="rounded-full bg-secondary-container px-2.5 py-1 text-xs font-semibold text-on-secondary-container">
- {ambientes.length} ambientes · {ocupacionPico}% ocupación
- </span>
- )}
- </div>
- <p className="mt-1 text-sm text-on-surface-variant">Ambientes de formación registrados por sede y coordinación.</p>
- </div>
- <div className="flex items-center gap-2">
- {puedeGestionar && <button type="button"onClick={abrirCrear} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-on-primary-container">Nuevo ambiente</button>}
- <button type="button"onClick={() => setMostrarImportar((valor) => !valor)} className="rounded-xl border border-outline px-3 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-low ">
+ <EncabezadoCatalogo titulo="Ambientes" descripcion="Consulta los espacios de formación por sede y coordinación.">
+ {puedeGestionar && <button type="button"onClick={abrirCrear} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:opacity-90">Nuevo ambiente</button>}
+ <button type="button"onClick={() => setMostrarImportar((valor) => !valor)} className="rounded-md border border-outline px-3 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-low ">
  {mostrarImportar ? 'Ocultar carga masiva': 'Carga masiva'}
  </button>
- <p className="rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant ">{visibles.length} de {ambientes.length} ambientes</p>
- </div>
- </div>
+ </EncabezadoCatalogo>
 
  {resumenPorTipo.length > 0 && !cargando && (
  <IndicadoresResumen titulo="Disponibilidad por tipo de ambiente" className="mb-4" items={resumenPorTipo.map((item) => ({
@@ -287,32 +269,6 @@ export function Ambientes() {
  progreso: item.pctDisponible,
  icono: 'meeting_room',
  }))} />
- )}
-
- {/* Contenido de mockup (Stitch) — pendiente de conectar a un dato real
- del backend. Ambiente no tiene campo "piso"; estas pestañas son
- decorativas (sin onClick) para mostrar el layout del mockup, no filtran
- nada. Si algún día se agrega piso como campo real, esto pasa a ser
- interactivo de verdad en vez de solo mostrar P3 como plantilla fija. */}
- {!cargando && ambientes.length > 0 && (
- <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-3">
- {['P1 · Talleres y Bodegas', 'P2 · Aulas Polivalentes', 'P3 · Software, 3D y Cloud', 'P4 · Auditorio y Servidores'].map((piso, indice) => (
- <span
- key={piso}
- className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
- indice === 2 ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'
- }`}
- >
- {piso}
- </span>
- ))}
- <span className="ml-auto flex items-center gap-3 text-xs text-on-surface-variant">
- <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-primary" />Libre</span>
- <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-on-surface-variant" />Ocupado</span>
- <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-error" />Cruce</span>
- <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-tertiary" />Mant.</span>
- </span>
- </div>
  )}
 
  {mostrarImportar && (
@@ -325,49 +281,49 @@ export function Ambientes() {
  />
  )}
 
- <section className="mb-4 rounded-lg border border-outline-variant bg-surface-container-lowest p-4" aria-label="Filtros de ambientes">
- <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+ <section className="mb-5 border-y border-outline-variant bg-surface-container-lowest px-3 py-4 sm:px-4" aria-label="Filtros de ambientes">
+ <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
  <div className="flex items-center gap-2">
  <p className="text-sm font-semibold text-on-surface">Filtrar ambientes</p>
- {filtrosActivos > 0 && <span className="rounded-full bg-primary-container px-2 py-0.5 text-xs font-semibold text-on-primary-container">{filtrosActivos} activo{filtrosActivos === 1 ? '': 's'}</span>}
+ {filtrosActivos > 0 && <span className="text-xs tabular-nums text-on-surface-variant">{filtrosActivos} activo{filtrosActivos === 1 ? '': 's'}</span>}
  {filtrosActivos > 0 && (
  <button
  type="button"
  onClick={() => { setBusqueda(''); setFiltroFicha('todas'); setFiltroCoordinacion('todas'); setFiltroEstado('todos'); setFiltroInstructor('todos') }}
- className="text-sm font-medium text-primary hover:text-on-primary-container"
+ className="text-sm font-medium text-primary hover:underline"
  >
  Limpiar filtros
  </button>
  )}
  </div>
- <div className="flex gap-4">
- <div className="text-right"><p className="text-[10px] font-medium uppercase tracking-wide text-on-surface-variant">Disponibles</p><p className="text-sm font-bold text-on-surface">{ambientes.filter((item) => item.estadoAmbiente === 'disponible').length}</p></div>
- <div className="text-right"><p className="text-[10px] font-medium uppercase tracking-wide text-on-surface-variant">En mantenimiento</p><p className="text-sm font-bold text-on-surface">{ambientes.filter((item) => item.estadoAmbiente === 'mantenimiento').length}</p></div>
- <div className="text-right"><p className="text-[10px] font-medium uppercase tracking-wide text-on-surface-variant">Sedes</p><p className="text-sm font-bold text-on-surface">{new Set(ambientes.map((item) => item.idSede)).size}</p></div>
+ <div className="flex flex-wrap gap-x-4 gap-y-1">
+ <div className="flex items-baseline gap-1.5"><p className="text-xs text-on-surface-variant">Disponibles</p><p className="text-sm font-semibold tabular-nums text-on-surface">{ambientes.filter((item) => item.estadoAmbiente === 'disponible').length}</p></div>
+ <div className="flex items-baseline gap-1.5"><p className="text-xs text-on-surface-variant">En mantenimiento</p><p className="text-sm font-semibold tabular-nums text-on-surface">{ambientes.filter((item) => item.estadoAmbiente === 'mantenimiento').length}</p></div>
+ <div className="flex items-baseline gap-1.5"><p className="text-xs text-on-surface-variant">Sedes</p><p className="text-sm font-semibold tabular-nums text-on-surface">{new Set(ambientes.map((item) => item.idSede)).size}</p></div>
  </div>
  </div>
- <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
- <div className="md:col-span-2 lg:col-span-1">
+ <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,1.5fr)_repeat(5,minmax(0,1fr))]">
+ <div>
  <label htmlFor="buscar-ambiente"className="mb-1.5 block text-xs font-medium text-on-surface-variant">Buscar</label>
- <input id="buscar-ambiente"value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Nombre o número"className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none "/>
+ <input id="buscar-ambiente"value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Nombre o número"className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none "/>
  </div>
  <div>
  <label htmlFor="filtro-ficha-ambiente"className="mb-1.5 block text-xs font-medium text-on-surface-variant">Ficha</label>
- <select id="filtro-ficha-ambiente"value={filtroFicha} onChange={(evento) => setFiltroFicha(evento.target.value)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant ">
+ <select id="filtro-ficha-ambiente"value={filtroFicha} onChange={(evento) => setFiltroFicha(evento.target.value)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant ">
  <option value="todas">Todas</option>
  {opcionesFicha.map((item) => <option key={item}>{item}</option>)}
  </select>
  </div>
  <div>
  <label htmlFor="filtro-coordinacion"className="mb-1.5 block text-xs font-medium text-on-surface-variant">Coordinación</label>
- <select id="filtro-coordinacion"value={filtroCoordinacion} onChange={(evento) => setFiltroCoordinacion(evento.target.value)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant ">
+ <select id="filtro-coordinacion"value={filtroCoordinacion} onChange={(evento) => setFiltroCoordinacion(evento.target.value)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant ">
  <option value="todas">Todas</option>
  {coordinaciones.map((item) => <option key={item.idCoordinacion} value={item.idCoordinacion}>{item.nombreCoordinacion}</option>)}
  </select>
  </div>
  <div>
  <label htmlFor="filtro-estado-ambiente"className="mb-1.5 block text-xs font-medium text-on-surface-variant">Estado</label>
- <select id="filtro-estado-ambiente"value={filtroEstado} onChange={(evento) => setFiltroEstado(evento.target.value)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant ">
+ <select id="filtro-estado-ambiente"value={filtroEstado} onChange={(evento) => setFiltroEstado(evento.target.value)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant ">
  <option value="todos">Todos</option>
  <option value="disponible">Disponible</option>
  <option value="mantenimiento">Mantenimiento</option>
@@ -376,14 +332,14 @@ export function Ambientes() {
  </div>
  <div>
  <label htmlFor="filtro-instructor-ambiente"className="mb-1.5 block text-xs font-medium text-on-surface-variant">Instructor</label>
- <select id="filtro-instructor-ambiente"value={filtroInstructor} onChange={(evento) => setFiltroInstructor(evento.target.value)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant ">
+ <select id="filtro-instructor-ambiente"value={filtroInstructor} onChange={(evento) => setFiltroInstructor(evento.target.value)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant ">
  <option value="todos">Todos</option>
  {opcionesInstructores.map((item) => <option key={item}>{item}</option>)}
  </select>
  </div>
  <div>
  <label htmlFor="orden-ambiente"className="mb-1.5 block text-xs font-medium text-on-surface-variant">Ordenar por</label>
- <select id="orden-ambiente"value={orden} onChange={(evento) => setOrden(evento.target.value as Orden)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant ">
+ <select id="orden-ambiente"value={orden} onChange={(evento) => setOrden(evento.target.value as Orden)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant ">
  <option value="nombre">Nombre</option>
  <option value="sede">Sede</option>
  <option value="estado">Estado</option>

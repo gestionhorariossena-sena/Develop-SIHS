@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import { EncabezadoCatalogo } from '../components/EncabezadoCatalogo'
 import { PanelCargaMasiva, TituloPasoCarga } from '../components/cargaMasiva/FlujoCargaMasiva'
 import { ejecutarCargaMasiva, botonConfirmarCarga, estiloArchivoCarga } from '../components/cargaMasiva/utilidadesCargaMasiva'
 import { DrawerRelacionados, SeccionDrawer } from '../components/relacionados/DrawerRelacionados'
@@ -176,50 +177,44 @@ export function Programas() {
 
   return (
     <AppShell activo="Datos académicos">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="mb-1 text-2xl font-bold text-on-surface dark:text-slate-100">Programas</h1>
-          <p className="text-sm text-on-surface-variant dark:text-slate-400">Programas de formación registrados, con sus fichas y período académico.</p>
-        </div>
-        <p className="rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">{visibles.length} de {programas.length} programas</p>
-      </div>
+      <EncabezadoCatalogo titulo="Programas" descripcion="Consulta los programas de formación y sus fichas asociadas." />
 
-      <section className="mb-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 dark:border-slate-700 dark:bg-slate-800" aria-label="Filtros de programas">
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+      <section className="mb-5 border-y border-outline-variant bg-surface-container-lowest px-3 py-4 sm:px-4" aria-label="Filtros de programas">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <div className="flex items-center gap-2">
-            <p className="text-sm font-semibold text-on-surface dark:text-slate-100">Filtrar programas</p>
-            {filtrosActivos > 0 && <span className="rounded-full bg-primary-container px-2 py-0.5 text-xs font-semibold text-primary dark:bg-sena-950/50">{filtrosActivos} activo{filtrosActivos === 1 ? '' : 's'}</span>}
-            {filtrosActivos > 0 && <button type="button" onClick={() => { setBusqueda(''); setNivelFormacion('todos'); setEstado('todos') }} className="text-sm font-medium text-primary hover:text-on-primary-container dark:text-sena-400">Limpiar filtros</button>}
+            <p className="text-sm font-semibold text-on-surface">Filtrar programas</p>
+            {filtrosActivos > 0 && <span className="text-xs tabular-nums text-on-surface-variant">{filtrosActivos} activo{filtrosActivos === 1 ? '' : 's'}</span>}
+            {filtrosActivos > 0 && <button type="button" onClick={() => { setBusqueda(''); setNivelFormacion('todos'); setEstado('todos') }} className="text-sm font-medium text-primary hover:underline">Limpiar filtros</button>}
           </div>
-          <div className="flex gap-4">
-            <div className="text-right"><p className="text-[10px] font-medium uppercase tracking-wide text-on-surface-variant/70">Activos</p><p className="text-sm font-bold text-on-surface dark:text-slate-100">{programas.filter((programa) => programa.activo).length}</p></div>
-            <div className="text-right"><p className="text-[10px] font-medium uppercase tracking-wide text-on-surface-variant/70">Fichas totales</p><p className="text-sm font-bold text-on-surface dark:text-slate-100">{fichas.length}</p></div>
-            <div className="text-right"><p className="text-[10px] font-medium uppercase tracking-wide text-on-surface-variant/70">Niveles</p><p className="text-sm font-bold text-on-surface dark:text-slate-100">{niveles.length}</p></div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <div className="flex items-baseline gap-1.5"><p className="text-xs text-on-surface-variant/70">Activos</p><p className="text-sm font-semibold tabular-nums text-on-surface">{programas.filter((programa) => programa.activo).length}</p></div>
+            <div className="flex items-baseline gap-1.5"><p className="text-xs text-on-surface-variant/70">Fichas totales</p><p className="text-sm font-semibold tabular-nums text-on-surface">{fichas.length}</p></div>
+            <div className="flex items-baseline gap-1.5"><p className="text-xs text-on-surface-variant/70">Niveles</p><p className="text-sm font-semibold tabular-nums text-on-surface">{niveles.length}</p></div>
           </div>
         </div>
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-          <div className="md:col-span-2">
-            <label htmlFor="buscar-programa" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Buscar</label>
-            <input id="buscar-programa" value={busqueda} onChange={(evento) => { setBusqueda(evento.target.value); setPaginaActual(1) }} placeholder="Código o nombre" className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+          <div>
+            <label htmlFor="buscar-programa" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Buscar</label>
+            <input id="buscar-programa" value={busqueda} onChange={(evento) => { setBusqueda(evento.target.value); setPaginaActual(1) }} placeholder="Código o nombre" className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none" />
           </div>
           <div>
-            <label htmlFor="filtro-nivel-programa" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Nivel</label>
-            <select id="filtro-nivel-programa" value={nivelFormacion} onChange={(evento) => { setNivelFormacion(evento.target.value); setPaginaActual(1) }} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <label htmlFor="filtro-nivel-programa" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Nivel</label>
+            <select id="filtro-nivel-programa" value={nivelFormacion} onChange={(evento) => { setNivelFormacion(evento.target.value); setPaginaActual(1) }} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface">
               <option value="todos">Todos</option>
               {niveles.map((item) => <option key={item}>{item}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="filtro-estado-programa" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Estado</label>
-            <select id="filtro-estado-programa" value={estado} onChange={(evento) => { setEstado(evento.target.value as Estado); setPaginaActual(1) }} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <label htmlFor="filtro-estado-programa" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Estado</label>
+            <select id="filtro-estado-programa" value={estado} onChange={(evento) => { setEstado(evento.target.value as Estado); setPaginaActual(1) }} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface">
               <option value="todos">Todos</option>
               <option value="activo">Activo</option>
               <option value="inactivo">Inactivo</option>
             </select>
           </div>
           <div>
-            <label htmlFor="orden-programa" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Ordenar por</label>
-            <select id="orden-programa" value={orden} onChange={(evento) => setOrden(evento.target.value as Orden)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <label htmlFor="orden-programa" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Ordenar por</label>
+            <select id="orden-programa" value={orden} onChange={(evento) => setOrden(evento.target.value as Orden)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface">
               <option value="codigo">Código</option>
               <option value="nombre">Nombre</option>
               <option value="nivel">Nivel</option>

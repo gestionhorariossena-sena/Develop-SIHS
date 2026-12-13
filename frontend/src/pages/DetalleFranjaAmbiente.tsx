@@ -217,7 +217,7 @@ export function DetalleFranjaAmbiente() {
               <div className="flex flex-col gap-2">
                 <span className="inline-flex w-max items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-xs text-on-surface">
                   <span className="material-symbols-outlined text-primary text-[14px]">verified</span>
-                  Dato Oficial SIHS
+                  Dato Oficial TIMIX
                 </span>
                 <h1 className="text-2xl font-bold text-on-surface">
                   Detalle de Sesión Formativa{ficha ? `: ${ficha.programa.nombrePrograma}` : ''}
@@ -457,7 +457,7 @@ export function DetalleFranjaAmbiente() {
                 <div>
                   <p className="text-sm font-bold text-on-tertiary-container">MÓDULO EXPLORATORIO / EN EVALUACIÓN UX</p>
                   <p className="text-xs text-on-surface-variant">
-                    La lista de aprendices de esta ficha aún no está disponible en SIHS. Consulta SOFIA Plus para obtener la información actualizada.
+                    La lista de aprendices de esta ficha aún no está disponible en TIMIX. Consulta SOFIA Plus para obtener la información actualizada.
                   </p>
                 </div>
               </div>
@@ -476,7 +476,7 @@ export function DetalleFranjaAmbiente() {
               <span className="material-symbols-outlined text-primary text-[24px]">task_alt</span>
               <div>
                 <p className="text-sm font-semibold text-on-surface">Franja consultada</p>
-                <p className="text-xs text-on-surface-variant">Datos oficiales de SIHS para esta sesión.</p>
+                <p className="text-xs text-on-surface-variant">Datos oficiales de TIMIX para esta sesión.</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">

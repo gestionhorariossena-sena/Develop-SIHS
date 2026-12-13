@@ -1,8 +1,10 @@
-import { useContext, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useContext, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { apiPost } from '../services/api'
 import { ChatContext, type FuenteChat } from '../context/chat-context'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+
+const MascotaTimix3D = lazy(() => import('./MascotaTimix3D'))
 
 const EJEMPLOS = ['¿Cuántos horarios hay?', '¿Cuántos instructores hay?', '¿Qué es una competencia?']
 
@@ -15,7 +17,10 @@ export function AsistenteConsulta() {
   const [cargando, setCargando] = useState(false)
 
   useEffect(() => {
-    finalRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
+    if (turnos.length > 0 || cargando) {
+      const reducirMovimiento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      finalRef.current?.scrollIntoView?.({ behavior: reducirMovimiento ? 'instant' : 'smooth', block: 'end' })
+    }
   }, [turnos, cargando])
 
   async function enviar(mensaje: string) {
@@ -55,17 +60,26 @@ export function AsistenteConsulta() {
     <header className="flex items-center gap-3 border-b border-outline-variant pb-4">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-on-primary" aria-hidden="true"><span className="material-symbols-outlined">forum</span></span>
       <div>
-        <h1 className="text-lg font-semibold leading-tight">Asistente SIHS</h1>
+        <h1 className="text-lg font-semibold leading-tight">Asistente TIMIX</h1>
         <p className="mt-1 text-xs text-on-surface-variant">Consultas académicas y conversación</p>
       </div>
       {turnos.length > 0 && <button type="button" onClick={() => { setTurnos([]); setError('') }} disabled={cargando} className="ml-auto rounded-md px-2 py-1.5 text-xs font-medium text-primary hover:bg-surface-container disabled:opacity-50">Nueva conversación</button>}
     </header>
 
-    <div className="min-h-[220px] max-h-[min(48dvh,440px)] overflow-y-auto py-5" aria-label="Conversación" aria-live="polite">
-      {turnos.length === 0 && !cargando && <div className="py-3">
-        <h2 className="text-lg font-semibold">Hola, ¿en qué te ayudo?</h2>
-        <p className="mt-2 text-sm leading-6 text-on-surface-variant">Puedes conversar conmigo o consultar programas, fichas, horarios e instructores disponibles en SIHS.</p>
-        <div className="mt-5 flex flex-wrap gap-2">
+    <div className="min-h-[220px] max-h-[min(48dvh,440px)] overflow-y-auto py-4 sm:py-5" aria-label="Conversación" aria-live="polite">
+      {turnos.length === 0 && !cargando && <div className="py-1 sm:py-3">
+        <div className="flex items-center gap-4 sm:gap-6">
+          <div className="size-24 shrink-0 rounded-2xl bg-surface-container-low sm:size-32">
+            <Suspense fallback={<div className="grid size-full place-items-center" aria-hidden="true"><span className="material-symbols-outlined text-[44px] text-primary">smart_toy</span></div>}>
+              <MascotaTimix3D />
+            </Suspense>
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold">Hola, ¿en qué te ayudo?</h2>
+            <p className="mt-2 text-sm leading-6 text-on-surface-variant">Puedes conversar conmigo o consultar programas, fichas, horarios e instructores disponibles en TIMIX.</p>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
           {EJEMPLOS.map(ejemplo => <button key={ejemplo} type="button" onClick={() => void enviar(ejemplo)} className="rounded-lg border border-outline-variant px-3 py-2 text-left text-sm hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary">{ejemplo}</button>)}
         </div>
       </div>}
@@ -79,7 +93,7 @@ export function AsistenteConsulta() {
                 <span className="sr-only">Asistente: </span>
                 <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={{ img: () => null, a: ({ children, href }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> }}>{turno.respuesta}</ReactMarkdown>
               </div>
-              {turno.tipo === 'conversacion' && <p className="mt-2 text-xs text-on-surface-variant">Respuesta general · sin consulta a la base de SIHS</p>}
+              {turno.tipo === 'conversacion' && <p className="mt-2 text-xs text-on-surface-variant">Respuesta general · sin consulta a la base de TIMIX</p>}
               {turno.resultados.length > 0 && <details className="mt-3 rounded-lg border border-outline-variant"><summary className="cursor-pointer px-3 py-2 text-sm font-medium text-primary">Fuentes ({turno.resultados.length})</summary><ul className="space-y-2 border-t border-outline-variant p-3">{turno.resultados.map(item => <li key={`${item.tabla}:${item.id}`} className="text-sm"><p>{item.contenido}</p><p className="mt-1 text-xs text-on-surface-variant">[{item.referencia}] {item.tabla}, registro {item.id}</p></li>)}</ul></details>}
             </div>
           </div>

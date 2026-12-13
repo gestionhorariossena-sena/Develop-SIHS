@@ -133,7 +133,7 @@ export function CargaAprendices() {
         </label>
         <p className="text-xs leading-5 text-on-surface-variant">
           Si el archivo de demostración incluye «claveDemoLocal», esa columna se ignora.
-          SIHS genera nuevas credenciales, sin exponerlas en esta pantalla.
+          TIMIX genera nuevas credenciales, sin exponerlas en esta pantalla.
         </p>
         <button type="button" disabled={!archivo || ocupado} className={botonSecundarioCarga} onClick={() => void revisarArchivo()}>
           {ocupado && !previa ? 'Revisando…' : 'Revisar archivo'}

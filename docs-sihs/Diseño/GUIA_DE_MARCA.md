@@ -1,68 +1,30 @@
-# Guía de marca — SIHS (SENA CGMLTI)
+# Guía de marca web — TIMIX (SENA CGMLTI)
 
-**Versión 3 (2026-11-21)** — paleta bosque, piedra cálida y arcilla/ámbar en web y móvil. Reemplaza los valores cromáticos de la v2; conserva la estructura y el logo institucional. La v2 (2026-09-06) reemplazó por completo la v1. Pedido explícito
-del usuario: adoptar el sistema visual de los mockups de Stitch
-(`stitch_sena_schedule_management_mockups/`) en toda la app, en vez del
-sistema anterior basado en sidebar + `sena-*`/`slate-*`. Si algo de acá
-contradice una captura vieja en `mockups-institucionales/` o
-`Dashboard.jpeg`/`Login.jpeg`, **gana esta guía** — esas capturas quedan
-como referencia histórica, no como la fuente de verdad actual.
+La versión web usa como referencia la identidad de [sena.edu.co](https://www.sena.edu.co/). El azul institucional organiza la navegación, el verde identifica las acciones y las superficies neutras dan prioridad a horarios, fichas y ambientes. La portada pública muestra el logo TIMIX en 3D. El inicio de cada rol usa una imagen de formación para identificar el contexto de trabajo.
 
-**Fuente de este sistema**: `stitch_sena_schedule_management_mockups/DESIGN.md`
-(el único mockup que sigue en el repo, en la raíz del proyecto) — los
-valores de color/tipografía de acá se copiaron literalmente de ahí, no se
-inventó ninguno.
-
-## Logo
-
-- Archivo: `frontend/src/assets/sena-logo.jpeg`.
-- Contenedor cuadrado `rounded-xl`, `h-9 w-9` en el navbar.
-- Acompañado del wordmark "SENA" (verde, `text-primary`) + "SIHS" (`text-on-surface`), y debajo "CGMLTI Calle 05" en `text-on-surface-variant`.
+El emblema del SENA se usa en el SVG naranja proporcionado, `frontend/src/assets/logo-sena.svg`. La marca TIMIX aparece junto al emblema y la navegación autenticada identifica la sede CGMLTI Calle 52.
 
 ## Color
 
-Tokens tipo Material Design 3, definidos en `frontend/src/index.css` con
-`@theme` (Tailwind v4, sin `tailwind.config.js`):
+Los tokens de Tailwind v4 se definen en `frontend/src/index.css`. Los temas claro y oscuro comparten el azul de navegación y ajustan los valores de las superficies y el texto.
 
-| Token | Hex | Uso |
-|---|---|---|
-| `surface` | `#f7f8f4` | Fondo de página, piedra cálida |
-| `surface-container-lowest` | `#ffffff` | Tarjetas, navbar, dropdowns |
-| `surface-container-low` / `surface-container` | `#eef1ea` / `#e4e9e1` | Fondos alternos, hover de filas |
-| `surface-container-high` | `#d6dcd3` | Hover de botones/pills del nav |
-| `on-surface` | `#17221d` | Texto principal |
-| `on-surface-variant` | `#59655e` | Texto secundario, íconos neutros |
-| `outline` / `outline-variant` | `#b9c4b9` / `#d6dcd3` | Bordes |
-| `primary` | `#176b45` | **Acción principal** — botón primario, navbar activo, avatar |
-| `on-primary` | `#ffffff` | Texto/ícono sobre `primary` |
-| `primary-container` / `on-primary-container` | `#ddeee2` / `#17573a` | Fondo suave de ítem activo (nav, badges positivos) |
-| `secondary` | `#39a900` | Verde SENA "institucional" — chip "Trimestre · Sincronizado", acentos secundarios |
-| `secondary-container` / `on-secondary-container` | `#eaf2df` / `#315a16` | Fondo suave de esos chips |
-| `tertiary` | `#a95c18` | Arcilla/ámbar: avisos, advertencias y detalles editoriales discretos |
-| `tertiary-container` / `on-tertiary-container` | `#f7e9d8` / `#79400f` | Fondo suave de badges de alerta |
-| `error` | `#b53a36` | Errores, acciones destructivas |
-| `error-container` / `on-error-container` | `#f9e6e2` / `#842c28` | Fondo suave de badges de error/conteo |
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `institutional` | `#00324d` | `#00324d` | Cabecera y superficies institucionales |
+| `institutional-accent` | `#39a900` | `#39a900` | Verde SENA sobre fondos institucionales, con texto oscuro si se usa de fondo |
+| `institutional-muted` | `#c2d7e4` | `#c2d7e4` | Texto secundario sobre azul institucional |
+| `institutional-focus` | `#a9e678` | `#a9e678` | Foco y subrayado activo sobre azul institucional |
+| `surface` | `#f5f7f8` | `#121f2a` | Fondo de página |
+| `surface-container-lowest` | `#ffffff` | `#192b39` | Paneles y desplegables |
+| `surface-container-low` | `#f0f3f5` | `#1d3040` | Fondos alternos e interacción de filas |
+| `outline-variant` | `#d6dfe4` | `#314859` | Divisores y bordes de paneles |
+| `on-surface` | `#172631` | `#f0f5f8` | Texto principal |
+| `on-surface-variant` | `#485e6d` | `#b7c8d4` | Texto secundario e iconos neutros |
+| `primary` / `on-primary` | `#2d680e` / `#ffffff` | `#a9d58d` / `#172e0d` | Acciones y texto sobre el botón principal |
 
-Regla simple: `primary` es la acción/estado activo; `secondary` es un acento
-institucional de menor jerarquía (chips informativos); `tertiary` es
-advertencia; `error` es error/destructivo. Nunca fondo saturado con texto del
-mismo color — siempre "container" claro + texto oscuro del mismo matiz para
-texto, y solo el token base (saturado) para el fondo de un botón con texto
-blanco encima.
+Usa `primary-container` y `on-primary-container` para resaltar estados activos sobre superficies neutras. Usa `tertiary-container` y `on-tertiary-container` para advertencias, y `error-container` y `on-error-container` para errores y prioridad alta. Las clases `sena-*` y `slate-*` mantienen la compatibilidad con las pantallas que aún las usan.
 
-`sena-*` (`sena-600` = `#39a900`, etc.) sigue existiendo en `index.css` como
-alias apuntando a estos mismos valores — es compatibilidad para clases ya
-escritas, no lo uses en código nuevo; usa `primary`/`secondary` directamente.
-
-### Semántico / badges
-
-Mismo criterio que antes, con los tokens nuevos: `bg-primary-container
-text-on-primary-container` para positivo/confirmado, `bg-tertiary-container
-text-on-tertiary-container` para atención/advertencia, `bg-error-container
-text-on-error-container` para error/conteo urgente, `bg-surface-container
-text-on-surface-variant` para neutro/pendiente.
-
-### Color por jornada y grid de horario (sin cambios de esta versión)
+## Color por jornada y grid de horario (sin cambios de esta versión)
 
 Esto sigue igual que en la v1 — es una regla de accesibilidad específica del
 grid de horarios, no de la marca general:
@@ -83,70 +45,20 @@ claro sobre fondo claro, casi ilegible. La solución fue fijar fondo saturado
 reskinearlo: no agregar `dark:text-*` claro dentro de estas celdas, y no
 agregar `dark:bg-*` oscuro sin también pasar el texto a blanco.
 
-## Tipografía
+## Tipografía e iconos
 
-Dos familias vía Google Fonts (`index.css`, `@import url(...)`):
+Hanken Grotesk se aplica a encabezados y Geist a formularios, tablas y texto de lectura. Usa `text-2xl` o `text-3xl` para títulos según el espacio, `text-lg` para encabezados de sección y `text-sm` para filas y controles frecuentes. Conserva las mayúsculas y minúsculas normales de las etiquetas.
 
-- **Hanken Grotesk** (600/700) — `h1`-`h6` y cualquier título de pantalla o
-  sección (aplicado globalmente en `index.css`, no hace falta poner la clase
-  de fuente a mano si usas una etiqueta `<h1>`-`<h6>`).
-- **Geist** (400/500/600/700) — cuerpo, tablas, formularios, labels (es la
-  fuente de `body`, tampoco hace falta clase extra para texto normal).
+Material Symbols Outlined se carga como WOFF2 local desde `frontend/src/assets`. Su licencia se sirve desde `frontend/public/material-symbols-LICENSE.txt`. Usa `material-symbols-outlined text-xl` para controles de cabecera y `text-base` para iconos pequeños. Agrega `aria-hidden="true"` al icono y da nombre accesible al botón que lo contiene.
 
-Escala (mismas clases de Tailwind de antes, solo cambia la familia):
+## Navegación y componentes
 
-| Nivel | Clase | Uso |
-|---|---|---|
-| Título de pantalla | `text-2xl font-bold text-on-surface` (etiqueta `<h1>`) | "Panel de programación" |
-| Título de tarjeta/sección | `text-lg font-semibold text-on-surface` (`<h2>`/`<h3>`) | "Horario de hoy" |
-| Etiqueta de KPI/campo | `text-xs font-medium uppercase tracking-wide text-on-surface-variant` | Labels de formulario |
-| Cuerpo | `text-sm text-on-surface-variant` o `text-on-surface` según jerarquía | Texto de tablas |
-| Dato grande (KPI) | `text-3xl font-bold text-on-surface` | Números destacados |
+- Envuelve las pantallas autenticadas en `AppShell`. La cabecera fija reserva 64 px y la navegación secundaria de aprendizaje añade 48 px. Los grupos pasan al menú compacto por debajo de `xl`. En pantallas menores a `md`, el selector de tema se encuentra en ese menú.
+- El estado activo usa subrayado verde y un fondo azul más claro en la cabecera. En menús y pestañas secundarias usa el contenedor verde. Mantén el foco visible en enlaces y botones.
+- Usa bordes de un píxel, divisores y esquinas discretas en paneles y controles. En tareas y notificaciones, los separadores marcan las filas y el texto explicita los estados que requieren atención.
+- Usa `AuthLayout` para inicio de sesión, registro y recuperación. La ruta pública `/` tiene su propia cabecera y enlaza con el acceso y el registro.
 
-## Íconos
-
-**Material Symbols Outlined** (vía Google Fonts, clase `.material-symbols-outlined`
-ya definida en `index.css`) — reemplaza los SVG inline que traía la v1.
-Uso: `<span className="material-symbols-outlined text-[20px]">notifications</span>`
-(el nombre del ícono es el texto del span, tal como lo usa Google Fonts).
-No mezclar con SVG inline nuevos — si hace falta un ícono que no está en
-Material Symbols, usar el más parecido antes de volver a SVG a mano.
-
-## Componentes y espaciado
-
-- **Tarjetas**: `rounded-xl border border-outline-variant bg-surface-container-lowest p-5`.
-- **Botón primario**: `rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-on-primary-container`.
-- **Botón secundario**: `rounded-xl border border-outline px-4 py-2 text-sm font-semibold text-on-surface-variant hover:bg-surface-container-high`.
-- **Botón/acción sin backend todavía**: mismo estilo que reemplaza, pero
-  `disabled` + `cursor-not-allowed` + `title="Aún no implementado en el
-  backend"` — nunca ocultar la acción.
-- **Radio de borde**: `rounded-xl` (antes `rounded-lg`) para inputs/botones/tarjetas, `rounded-full` para avatares/badges/píldoras/pills del nav.
-- **Píldoras de nav**: `rounded-full px-3.5 py-1.5 text-sm font-semibold`, activo = `bg-primary-container text-on-primary-container`.
-
-## Layout
-
-- **`frontend/src/components/AppShell.tsx`** — navbar horizontal fijo arriba
-  (logo+marca a la izquierda, nav central con desplegables por grupo,
-  búsqueda+notificaciones+perfil a la derecha), compartido por toda pantalla
-  autenticada. Réplica de `stitch_sena_schedule_management_mockups/code.html`.
-  No duplicar este markup en una pantalla nueva — envolver el contenido en
-  `<AppShell activo="...">`.
-- Los grupos de `NAV` en `AppShell.tsx` (Programación/Formación/Recursos/
-  Operación/Administración) son desplegables que se abren con un clic en su
-  título; un grupo con un solo ítem visible se renderiza como link plano sin
-  desplegable (ej. "Mi trabajo" → "Mi horario" para un Instructor).
-- Los ítems de `NAV` sin `ruta` son módulos que aún no existen en el backend
-  y se muestran deshabilitados (mismo patrón de botón deshabilitado).
-- **`frontend/src/components/AuthLayout.tsx`** — layout separado para
-  Login/Registro/Recuperar, reskineado a los mismos tokens (logo `h-12 w-12`,
-  tarjeta centrada), sin navbar porque esas pantallas no tienen sesión
-  todavía.
-- **`frontend/src/pages/Presentacion.tsx`** — página pública en `/`, antes de
-  iniciar sesión. Header propio (sin `AppShell`, sin sesión todavía) + hero +
-  tarjetas de funcionalidades + franja institucional + CTA final. Réplica de
-  `mockups-stitch/presentacion_pre_login_sihs_sena/`. Todo el contenido es de
-  mercadeo/navegación real (`Link` a `/login` y `/registro`) — no pide nada
-  al backend, no le agregues fetches.
+La revisión visual aplicó [Unslop, de Damir Sokolovsky](https://heydamir.design/unslop) e [Impeccable](https://github.com/pbakaus/impeccable).
 
 ## Contenido de vitrina pendiente de conectar
 

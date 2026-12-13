@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import { InicioInstitucional } from '../components/InicioInstitucional'
 import { apiGet } from '../services/api'
 import { ocupacionSemanalPorHora } from './horario/ocupacionSemanal'
 import type { AuditoriaConflicto, Ambiente, AuditoriaCrucesResponse, DiaSemana, Ficha, Horario, Jornada, Usuario } from '../types/api'
@@ -136,31 +137,21 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
 
   return (
     <AppShell activo="Inicio">
-      <nav className="mb-3 flex items-center gap-1.5 text-xs text-on-surface-variant dark:text-slate-400" aria-label="Ubicación">
-        <span>SENA Regional D.C.</span>
-        <span>/</span>
-        <span>CGMLTI Calle 52</span>
-        <span>/</span>
-        <span className="text-primary">Inicio</span>
-      </nav>
-
-      <div className="mb-8 flex flex-wrap items-start justify-between gap-4 border-b border-outline-variant pb-6 dark:border-slate-700">
-        <div>
-          <h1 className="mb-2 text-3xl font-medium tracking-tight text-on-surface dark:text-slate-100">Programación académica</h1>
-          <p className="text-sm text-on-surface-variant dark:text-slate-400">
-            Centro de Gestión de Mercados, Logística y TI · {fechaHoy}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Link
-            to="/horarios/nuevo"
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-on-primary transition-colors hover:bg-on-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <span className="material-symbols-outlined text-[18px]">add</span>
-            Crear horario
-          </Link>
-        </div>
+      <div className="mb-6">
+        <InicioInstitucional
+          titulo="Programación académica"
+          descripcion="Horarios, cruces y ocupación de ambientes en la sede Calle 52"
+          meta={fechaHoy}
+          acciones={
+            <Link
+              to="/horarios/nuevo"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#39a900] px-4 text-sm font-semibold text-[#102b00] transition-colors hover:bg-[#52bb20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              Crear horario
+            </Link>
+          }
+        />
       </div>
 
       {error && (
@@ -176,7 +167,7 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
               <dt className="text-sm text-on-surface-variant dark:text-slate-400">Horarios activos</dt>
               <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">calendar_month</span>
             </div>
-            <dd className="mt-1 font-mono text-2xl font-medium tabular-nums text-on-surface dark:text-slate-100">{horarios ? horariosActivos.length : '—'}</dd>
+            <dd className="mt-1 text-2xl font-medium tabular-nums text-on-surface dark:text-slate-100">{horarios ? horariosActivos.length : '—'}</dd>
             <p className="mt-1 truncate text-xs text-on-surface-variant dark:text-slate-400">
               {[...desglosePorJornada.entries()].map(([nombre, cantidad]) => `${nombre}: ${cantidad}`).join(' · ') || 'Sin franjas activas'}
             </p>
@@ -187,7 +178,7 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
               <dt className="text-sm text-on-surface-variant dark:text-slate-400">Cruces detectados</dt>
               <span className="material-symbols-outlined text-[18px] text-tertiary" aria-hidden="true">warning</span>
             </div>
-            <dd className="mt-1 flex items-center gap-2 font-mono text-2xl font-medium tabular-nums text-on-surface dark:text-slate-100">
+            <dd className="mt-1 flex items-center gap-2 text-2xl font-medium tabular-nums text-on-surface dark:text-slate-100">
               {conflictos.length}
               {conflictos.length > 0 && <span className="rounded-md bg-tertiary-container px-1.5 py-0.5 font-sans text-[11px] font-medium text-on-tertiary-container dark:bg-orange-950/50 dark:text-orange-300">Revisar</span>}
             </dd>
@@ -201,7 +192,7 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
               <dt className="text-sm text-on-surface-variant dark:text-slate-400">Ambientes disponibles</dt>
               <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">meeting_room</span>
             </div>
-            <dd className="mt-1 font-mono text-2xl font-medium tabular-nums text-on-surface dark:text-slate-100">
+            <dd className="mt-1 text-2xl font-medium tabular-nums text-on-surface dark:text-slate-100">
               {ambientesDisponibles} <span className="text-base text-on-surface-variant dark:text-slate-400">/ {totalAmbientes}</span>
             </dd>
             <div className="mt-2 h-1 w-full bg-surface-container dark:bg-slate-700" aria-label={`${porcentajeDisponible}% de ambientes disponibles`}>
@@ -212,7 +203,7 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div className="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 dark:border-slate-700 dark:bg-slate-800">
+        <div className="min-w-0 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 dark:border-slate-700 dark:bg-slate-800">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="flex items-center gap-2 text-lg font-medium text-on-surface dark:text-slate-100">
@@ -265,7 +256,7 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
                         tieneConflicto ? 'bg-tertiary-container/40 dark:bg-orange-950/30' : ''
                       }`}
                     >
-                      <td className="py-3 pr-4 font-mono text-xs font-medium tabular-nums text-on-surface dark:text-slate-100">
+                      <td className="py-3 pr-4 text-xs font-medium tabular-nums text-on-surface dark:text-slate-100">
                         {fila.horaInicio.slice(0, 5)}–{fila.horaFin.slice(0, 5)}
                       </td>
                       <td className="py-3 pr-4 text-on-surface-variant dark:text-slate-300">{fila.fichaCodigo}</td>
@@ -294,7 +285,7 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
 
         <div className="flex flex-col gap-4">
           {primerConflicto && (
-            <div className="rounded-2xl border border-tertiary-container bg-tertiary-container/30 p-5 dark:border-orange-900 dark:bg-orange-950/20">
+            <div className="rounded-xl border border-tertiary-container bg-tertiary-container/30 p-5 dark:border-orange-900 dark:bg-orange-950/20">
               <p className="mb-3 flex items-center gap-2 text-sm font-medium text-on-tertiary-container dark:text-orange-300">
                 <span className="material-symbols-outlined text-[18px]">emergency_home</span>
                 Atención inmediata
@@ -312,7 +303,7 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
             </div>
           )}
 
-          <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 dark:border-slate-700 dark:bg-slate-800">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 dark:border-slate-700 dark:bg-slate-800">
             <p className="mb-4 text-sm font-medium text-on-surface dark:text-slate-100">
               Semana · {diasDeLaSemana[0]?.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })}
             </p>
@@ -334,7 +325,7 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
             </div>
           </div>
 
-          <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 dark:border-slate-700 dark:bg-slate-800">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 dark:border-slate-700 dark:bg-slate-800">
             <p className="mb-3 flex items-center justify-between text-sm font-medium text-on-surface dark:text-slate-100">
               Accesos de coordinación
             </p>
@@ -346,7 +337,7 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
               {esAdministrador && <Link to="/aprobar-solicitudes" className="flex items-center justify-between rounded-lg px-2 py-2.5 text-sm text-on-surface transition-colors hover:bg-surface-container dark:text-slate-200 dark:hover:bg-slate-700">
                 <span>
                   Usuarios sin rol
-                  {pendientesDeRol > 0 && <span className="ml-1.5 rounded-md bg-error-container px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums text-on-error-container">{pendientesDeRol}</span>}
+                  {pendientesDeRol > 0 && <span className="ml-1.5 rounded-md bg-error-container px-1.5 py-0.5 text-xs font-medium tabular-nums text-on-error-container">{pendientesDeRol}</span>}
                 </span>
                 <span className="material-symbols-outlined text-[16px] text-on-surface-variant">arrow_forward</span>
               </Link>}
@@ -364,7 +355,7 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
       </div>
 
       {ocupacionPorHora.length > 0 && (
-        <section className="mt-4 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 dark:border-slate-700 dark:bg-slate-800" aria-labelledby="ocupacion-title">
+        <section className="mt-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 dark:border-slate-700 dark:bg-slate-800" aria-labelledby="ocupacion-title">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <p id="ocupacion-title" className="text-lg font-medium text-on-surface dark:text-slate-100">Pico semanal por franja</p>
@@ -372,7 +363,7 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
                 Máximo de ambientes ocupados en un mismo día de la semana
               </p>
             </div>
-            <p className="font-mono text-xs tabular-nums text-on-surface-variant dark:text-slate-400">Base: {totalAmbientes} ambientes</p>
+            <p className="text-xs tabular-nums text-on-surface-variant dark:text-slate-400">Base: {totalAmbientes} ambientes</p>
           </div>
           <p className="sr-only">
             Máximo porcentaje semanal de ambientes ocupados a cada hora, calculado sobre {totalAmbientes} ambientes reales.
@@ -381,11 +372,11 @@ export function Dashboard({ esAdministrador = false }: { esAdministrador?: boole
             {ocupacionPorHora.map(({ hora, porcentaje }) => (
               <div key={hora} className="min-w-0 border-l-2 border-outline-variant px-2 py-1.5 dark:border-slate-700">
                 <div className="mb-2 flex items-center justify-between gap-1">
-                  <span className="font-mono text-[11px] tabular-nums text-on-surface-variant dark:text-slate-400">{String(hora).padStart(2, '0')}:00</span>
+                  <span className="text-[11px] tabular-nums text-on-surface-variant dark:text-slate-400">{String(hora).padStart(2, '0')}:00</span>
                   {hora === horaActual && <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-label="Hora actual" />}
                 </div>
                 <span
-                  className={`flex h-9 items-center justify-center rounded-md font-mono text-xs font-medium tabular-nums ${
+                  className={`flex h-9 items-center justify-center rounded-md text-xs font-medium tabular-nums ${
                     porcentaje >= 90
                       ? 'bg-tertiary-container text-on-tertiary-container dark:bg-orange-950/60 dark:text-orange-300'
                       : porcentaje >= 60

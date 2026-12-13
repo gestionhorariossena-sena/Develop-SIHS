@@ -176,7 +176,7 @@ export function AltaInstructores() {
         <form onSubmit={(e) => void registrar(e)} className="max-w-3xl overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest">
           <div className="border-b border-outline-variant px-5 py-4">
             <h2 className="text-base font-semibold text-on-surface">Datos del instructor</h2>
-            <p className="mt-1 text-xs text-on-surface-variant">El correo y el documento deben corresponder a una persona que aún no tenga cuenta en SIHS.</p>
+            <p className="mt-1 text-xs text-on-surface-variant">El correo y el documento deben corresponder a una persona que aún no tenga cuenta en TIMIX.</p>
           </div>
           <div className="grid gap-x-4 gap-y-5 p-5 sm:grid-cols-2">
             <label className={etiqueta}>Nombre completo <input className={clase} required maxLength={100} minLength={3} autoComplete="name" value={datos.nombre} onChange={(e) => actualizar('nombre', e.target.value)} /></label>

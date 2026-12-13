@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { IndicadoresResumen } from '../components/IndicadoresResumen'
+import { InicioInstitucional } from '../components/InicioInstitucional'
 import { SeccionAmbientesAsignados } from '../components/relacionados/SeccionesInstructor'
 import { apiGet, ApiError } from '../services/api'
 import type { CargaSemanal, DiaSemana, Ficha, Horario, Usuario } from '../types/api'
@@ -38,10 +39,6 @@ function duracionHoras(horaInicio: string, horaFin: string): number {
   const [hIni, mIni] = horaInicio.split(':').map(Number)
   const [hFin, mFin] = horaFin.split(':').map(Number)
   return (hFin * 60 + mFin - (hIni * 60 + mIni)) / 60
-}
-
-function letraInicial(nombre: string) {
-  return nombre.trim().charAt(0).toUpperCase()
 }
 
 // Lunes a sábado de la semana de `hoy` — igual a Dashboard.tsx (no hay
@@ -136,6 +133,8 @@ export function DashboardInstructor() {
   const fechaHoy = capitalizar(ahora.toLocaleDateString('es-CO', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }))
+  const tipoContrato = perfil?.tipoContrato ? ETIQUETA_CONTRATO[perfil.tipoContrato] : undefined
+  const datosJornada = [tipoContrato, fechaHoy, perfil?.nombre].filter(Boolean).join(' · ')
 
   const idDiaHoy = useMemo(() => {
     const nombreHoy = capitalizar(ahora.toLocaleDateString('es-CO', { weekday: 'long' }))
@@ -204,42 +203,30 @@ export function DashboardInstructor() {
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error}</div>
       )}
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
-        <div className="flex items-center gap-3">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-xl font-semibold text-on-primary">
-            {perfil ? letraInicial(perfil.nombre) : '·'}
-          </span>
-          <div>
-            <h1 className="mb-1 text-2xl font-bold text-on-surface">
-              Clases de hoy
-            </h1>
-            <div className="flex flex-wrap items-center gap-2 text-sm text-on-surface-variant">
-              {perfil?.tipoContrato && ETIQUETA_CONTRATO[perfil.tipoContrato] && (
-                <span className="rounded-full bg-primary-container px-2.5 py-0.5 text-xs font-semibold text-on-primary-container">
-                  {ETIQUETA_CONTRATO[perfil.tipoContrato]}
-                </span>
-              )}
-              <span>{fechaHoy}{perfil ? ` · ${perfil.nombre}` : ''}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/asistencia"
-            className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-on-primary-container"
-          >
-            <span className="material-symbols-outlined text-[18px]">fact_check</span>
-            Pasar asistencia
-          </Link>
-          <Link
-            to="/mi-horario"
-            className="flex items-center gap-1.5 rounded-xl border border-outline px-4 py-2 text-sm font-semibold text-on-surface-variant hover:bg-surface-container-high"
-          >
-            <span className="material-symbols-outlined text-[18px]">calendar_month</span>
-            Ver horario semanal
-          </Link>
-        </div>
+      <div className="mb-4">
+        <InicioInstitucional
+          titulo="Clases de hoy"
+          descripcion="Fichas y ambientes asignados para tu jornada"
+          meta={datosJornada}
+          acciones={(
+            <>
+              <Link
+                to="/asistencia"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#39a900] px-4 text-sm font-semibold text-[#102b00] transition-colors hover:bg-[#52bb20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span>
+                Pasar asistencia
+              </Link>
+              <Link
+                to="/mi-horario"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md border border-white/50 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span>
+                Ver horario semanal
+              </Link>
+            </>
+          )}
+        />
       </div>
 
       <IndicadoresResumen titulo="Resumen de mi jornada" className="mb-4" items={[
@@ -304,17 +291,17 @@ export function DashboardInstructor() {
                 return (
                   <li
                     key={horario.idHorario}
-                    className={`rounded-xl border-l-4 p-3 ${
+                    className={`rounded-lg border p-3 ${
                       estado === 'en_curso'
-                        ? 'border-l-primary bg-primary-container/20'
+                        ? 'border-primary/30 bg-primary-container/20'
                         : estado === 'finalizada'
-                          ? 'border-l-outline-variant opacity-70'
-                          : 'border-l-tertiary'
+                          ? 'border-outline-variant bg-surface-container-low'
+                          : 'border-outline-variant'
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="font-mono text-sm font-bold text-on-surface">
+                        <p className="text-sm font-bold tabular-nums text-on-surface">
                           {horario.horaInicio.slice(0, 5)} – {horario.horaFin.slice(0, 5)}
                         </p>
                         <p className="text-xs text-on-surface-variant">{duracionHoras(horario.horaInicio, horario.horaFin)} horas</p>
@@ -426,8 +413,8 @@ export function DashboardInstructor() {
                 className={`rounded-xl border p-3 ${esHoy ? 'border-primary bg-primary-container/20' : 'border-outline-variant'}`}
               >
                 <div className="mb-1 flex items-center justify-between">
-                  <p className="text-xs font-bold uppercase text-on-surface">{nombreDia.slice(0, 3)} {dia.getDate()}</p>
-                  {esHoy && <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-on-primary">HOY</span>}
+                  <p className="text-xs font-semibold text-on-surface">{nombreDia.slice(0, 3)} {dia.getDate()}</p>
+                  {esHoy && <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-on-primary">Hoy</span>}
                 </div>
                 {bloquesDelDia.length === 0 ? (
                   <p className="text-xs text-on-surface-variant">Sin formación</p>

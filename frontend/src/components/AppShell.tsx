@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import senaLogo from '../assets/sena-logo.jpeg'
+import senaLogo from '../assets/logo-sena.svg'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../hooks/useTheme'
 import { apiGet } from '../services/api'
 import { getPerfil, guardarPreferenciaTema } from '../services/perfil'
 import type { Notificacion, Usuario } from '../types/api'
 import { NotificacionesPanel } from './NotificacionesPanel'
+import { PanelTareas } from './PanelTareas'
 import { ThemeSelector } from './ThemeSelector'
+import { cargarTareasSistema, type ResultadoTareas } from './tareasSistema'
 const AsistenteConsulta = lazy(() => import('./AsistenteConsulta').then(modulo => ({ default: modulo.AsistenteConsulta })))
 
 interface ItemNav {
@@ -37,24 +39,7 @@ interface DestinoRapido extends ItemNav {
   grupo: string
 }
 
-/**
- * Navbar superior con menús desplegables por grupo — rediseño 2026-09-06
- * siguiendo los mockups Stitch al pie de la letra (ver GUIA_DE_MARCA.md).
- * Los grupos (Programación/Formación/Recursos/Operación/Administración) son
- * los mismos de siempre, solo que ahora cada uno es un desplegable del
- * navbar en vez de una sección del sidebar — la lista de rutas/roles no
- * cambió. Los ítems sin `ruta` son módulos que todavía no existen (misma
- * convención que ya había: se muestran deshabilitados con tooltip).
- *
- * Todo el set de herramientas de coordinación (Programación/Formación/
- * Recursos/Operación, no solo Administración) es `soloGestion: true`
- * (pedido 2026-09-03: un Instructor no debe ni ver en el navbar algo para
- * lo que no tiene permiso). Esto es solo la vitrina — lo que de verdad
- * protege los datos son los permisos del backend
- * (`require_lectura_catalogo` en cada endpoint de catálogo); ocultar acá
- * evita la confusión de "por qué me deja hacer clic y después falla", no
- * reemplaza esa protección.
- */
+// Los destinos sin ruta representan módulos aún no disponibles.
 const INICIO: ItemNav = { etiqueta: 'Inicio', ruta: '/dashboard' }
 
 const NAV: GrupoNav[] = [
@@ -158,23 +143,22 @@ interface AppShellProps {
   children: ReactNode
 }
 
-/**
- * Navbar superior + contenido, compartido por toda pantalla autenticada.
- * Réplica de los mockups Stitch (stitch_sena_schedule_management_mockups)
- * — ver _Docs/Diseño/GUIA_DE_MARCA.md para tokens de color/tipografía.
- *
- * Los ítems de NAV sin `ruta` son módulos que todavía no existen en el
- * backend (ver backend/OBJETIVO_Y_SERVICIOS_FALTANTES.md) — se muestran
- * deshabilitados. Cuando un módulo nuevo tenga pantalla, agregarle `ruta`
- * acá y aparece habilitado automáticamente.
- */
+const CONTROL_CABECERA = 'inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-md text-white min-[360px]:w-10 transition-colors hover:bg-institutional-hover aria-expanded:bg-institutional-hover'
+const ENLACE_CABECERA = 'inline-flex h-10 items-center rounded-md px-2 text-sm font-medium text-white transition-colors hover:bg-institutional-hover'
+const ENLACE_CABECERA_ACTIVO = 'bg-institutional-hover underline decoration-institutional-focus decoration-2 underline-offset-8'
+
 export function AppShell({ activo, children }: AppShellProps) {
   const { signOut, session } = useAuth()
   const { setTema } = useTheme()
   const idUsuario = session?.user?.id ?? ''
 
-  const [miPerfil, setMiPerfil] = useState<Usuario | null>(null)
-  const [errorPerfil, setErrorPerfil] = useState<string | null>(null)
+  const [estadoPerfil, setEstadoPerfil] = useState<
+    { idUsuario: string; perfil: Usuario | null; error: string | null } | null
+  >(null)
+  const [intentoPerfil, setIntentoPerfil] = useState(0)
+  const estadoPerfilActual = estadoPerfil?.idUsuario === idUsuario ? estadoPerfil : null
+  const miPerfil = estadoPerfilActual?.perfil ?? null
+  const errorPerfil = estadoPerfilActual?.error ?? null
 
   const [grupoAbierto, setGrupoAbierto] = useState<string | null>(null)
   // En ventanas estrechas, los grupos pasan al menú compacto para que no
@@ -191,6 +175,17 @@ export function AppShell({ activo, children }: AppShellProps) {
   const [notifAbiertas, setNotifAbiertas] = useState(false)
   const [notificaciones, setNotificaciones] = useState<Notificacion[]>([])
   const notifRef = useRef<HTMLDivElement>(null)
+  const [tareasAbiertas, setTareasAbiertas] = useState(false)
+  const dialogoTareasId = useId()
+  const botonTareasRef = useRef<HTMLButtonElement>(null)
+  const [intentoTareas, setIntentoTareas] = useState(0)
+  const [resultadoTareas, setResultadoTareas] = useState<
+    { perfil: Usuario; resultado: ResultadoTareas } | null
+  >(null)
+  const resultadoTareasActual = resultadoTareas?.perfil === miPerfil ? resultadoTareas.resultado : null
+  const errorTareas = !idUsuario || errorPerfil
+    ? 'No se pudo confirmar tu perfil para consultar las tareas.'
+    : resultadoTareasActual?.error ?? null
 
   const hayNoLeidas = notificaciones.some((n) => !n.leida)
 
@@ -262,29 +257,32 @@ export function AppShell({ activo, children }: AppShellProps) {
   // pantalla: los dos corren siempre juntos, así que comparten el request.
   useEffect(() => {
     if (!idUsuario) return
+    let vigente = true
 
     getPerfil(idUsuario)
       .then((perfil) => {
-        setMiPerfil(perfil)
-        setErrorPerfil(null)
+        if (!vigente) return
+        setEstadoPerfil({ idUsuario, perfil, error: null })
         // T-9: el tema guardado en el backend manda sobre el del
         // localStorage, para que la elección siga a la persona entre
         // navegadores y dispositivos.
         if (perfil.preferenciaTema) setTema(perfil.preferenciaTema)
       })
       .catch((err) => {
+        if (!vigente) return
         const mensaje =
           err instanceof Error
             ? err.message
             : 'No se pudo cargar tu perfil.'
 
-        setErrorPerfil(mensaje)
+        setEstadoPerfil({ idUsuario, perfil: null, error: mensaje })
       })
-  }, [idUsuario, setTema])
+    return () => { vigente = false }
+  }, [idUsuario, intentoPerfil, setTema])
 
   useEffect(() => {
     function alAtajo(evento: KeyboardEvent) {
-      if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'k') {
+      if (!tareasAbiertas && (evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'k') {
         evento.preventDefault()
         abrirBuscador()
       }
@@ -292,7 +290,7 @@ export function AppShell({ activo, children }: AppShellProps) {
 
     document.addEventListener('keydown', alAtajo)
     return () => document.removeEventListener('keydown', alAtajo)
-  }, [])
+  }, [tareasAbiertas])
 
   useEffect(() => {
     apiGet<Notificacion[]>('/notificaciones/')
@@ -391,11 +389,7 @@ export function AppShell({ activo, children }: AppShellProps) {
         key={item.ruta}
         to={item.ruta}
         aria-current={esActivo ? 'page' : undefined}
-        className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-          esActivo
-            ? 'bg-primary-container text-on-primary-container'
-            : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
-        }`}
+        className={`${ENLACE_CABECERA} ${esActivo ? ENLACE_CABECERA_ACTIVO : ''}`}
       >
         {item.etiqueta}
       </Link>
@@ -412,9 +406,9 @@ export function AppShell({ activo, children }: AppShellProps) {
           to={item.ruta}
           aria-current={esActivo ? 'page' : undefined}
           onClick={() => setGrupoAbierto(null)}
-          className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
+          className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
             esActivo
-              ? 'bg-primary-container text-on-primary-container font-bold'
+              ? 'bg-primary-container text-on-primary-container font-semibold'
               : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
           }`}
         >
@@ -440,57 +434,76 @@ export function AppShell({ activo, children }: AppShellProps) {
   const mostrarSubnavAprendiz = esAprendiz && subnavAprendiz.some((item) => item.etiqueta === activo)
   const notificacionesSinLeer = notificaciones.filter((n) => !n.leida).length
 
+  function abrirTareas() {
+    setNotifAbiertas(false)
+    setGrupoAbierto(null)
+    setMenuCompactoAbierto(false)
+    setResultadoTareas(null)
+    setTareasAbiertas(true)
+  }
+
+  function reintentarTareas() {
+    if (errorPerfil) {
+      setEstadoPerfil(null)
+      setIntentoPerfil((intento) => intento + 1)
+    } else {
+      setResultadoTareas(null)
+      setIntentoTareas((intento) => intento + 1)
+    }
+  }
+
+  useEffect(() => {
+    if (!tareasAbiertas || !miPerfil) return
+    let vigente = true
+    cargarTareasSistema(miPerfil.roles.map((rol) => rol.nombre))
+      .then((resultado) => {
+        if (vigente) setResultadoTareas({ perfil: miPerfil, resultado })
+      })
+      .catch(() => {
+        if (!vigente) return
+        setResultadoTareas({
+          perfil: miPerfil,
+          resultado: { tareas: [], error: 'No se pudieron consultar las tareas.' },
+        })
+      })
+    return () => { vigente = false }
+  }, [tareasAbiertas, miPerfil, intentoTareas])
+
   return (
     <div className="min-h-screen bg-surface">
-      <header className="fixed top-0 z-50 w-full border-b border-outline-variant/60 bg-surface-container-lowest print:hidden">
-        <div className="flex h-16 w-full items-center justify-between gap-2 px-2 min-[360px]:px-3 sm:gap-3 sm:px-4 md:px-6">
+      <header className="timix-header fixed top-0 z-50 w-full border-b border-institutional-hover bg-institutional print:hidden">
+        <div className="flex h-16 w-full items-center justify-between gap-2 px-2 min-[360px]:px-3 sm:gap-3 sm:px-4 lg:px-6">
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMenuCompactoAbierto((abierto) => !abierto)}
               aria-label="Menú de navegación"
               aria-expanded={menuCompactoAbierto}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-outline text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface xl:hidden dark:border-slate-700"
+              className={`${CONTROL_CABECERA} xl:hidden`}
             >
-              <span className="material-symbols-outlined text-[20px]">
+              <span className="material-symbols-outlined text-xl" aria-hidden="true">
                 {menuCompactoAbierto ? 'close' : 'menu'}
               </span>
             </button>
 
-            <Link to="/dashboard" className="flex items-center gap-2">
-              <img src={senaLogo} alt="SENA" className="h-9 w-9 rounded-xl object-cover shadow-sm" />
-              <div className="hidden flex-col sm:flex">
-                <div className="flex items-center gap-1.5 leading-tight">
-                  <span className="font-display text-base font-bold tracking-tight text-primary">SENA</span>
-                  <span className="font-display text-base font-semibold tracking-tight text-on-surface">SIHS</span>
-                </div>
-                <span className="text-[11px] font-semibold tracking-wide text-on-surface-variant">CGMLTI Calle 52</span>
-              </div>
+            <Link to="/dashboard" className="flex items-center gap-2 rounded-sm text-white" onClick={() => setMenuCompactoAbierto(false)}>
+              <img src={senaLogo} alt="SENA" className="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9" />
+              <span className="grid leading-tight">
+                <span className="font-display text-base font-semibold sm:text-lg">TIMIX</span>
+                <span className="hidden text-xs text-institutional-muted sm:block">CGMLTI Calle 52</span>
+              </span>
             </Link>
-
           </div>
 
-          {/* `min-w-0` es lo que mantiene visible el bloque de la derecha:
-            * un item flex tiene `min-width: auto` por defecto, así que sin
-            * esto la nav se niega a encogerse por debajo del ancho de sus
-            * botones y empuja las acciones (shrink-0) fuera de la pantalla.
-            * Con los roles que abren más grupos de menú — Coordinador,
-            * Administrador — eso dejaba "Cerrar sesión" cortado al borde
-            * derecho en casi todas las vistas. */}
-          {/* Sin `overflow-hidden`: los desplegables se abren debajo de la barra. */}
           <nav
             ref={dropdownRef}
             aria-label="Navegación principal"
-            className="hidden min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap xl:flex"
+            className="hidden min-w-0 flex-1 items-center justify-center whitespace-nowrap xl:flex"
           >
             <Link
               to={INICIO.ruta!}
               aria-current={activo === INICIO.etiqueta ? 'page' : undefined}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                activo === INICIO.etiqueta
-                  ? 'bg-primary-container text-on-primary-container'
-                  : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
-              }`}
+              className={`${ENLACE_CABECERA} ${activo === INICIO.etiqueta ? ENLACE_CABECERA_ACTIVO : ''}`}
             >
               {INICIO.etiqueta}
             </Link>
@@ -504,49 +517,61 @@ export function AppShell({ activo, children }: AppShellProps) {
               grupo.items.length === 1 ? (
                 <div key={grupo.grupo}>{renderItemNavFlat(grupo.items[0])}</div>
               ) : (
-              <div key={grupo.grupo} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setGrupoAbierto((actual) => (actual === grupo.grupo ? null : grupo.grupo))}
-                  aria-haspopup="true"
-                  aria-expanded={grupoAbierto === grupo.grupo}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                    grupoTieneActivo(grupo)
-                      ? 'bg-primary-container text-on-primary-container'
-                      : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
-                  }`}
-                >
-                  {grupo.grupo}
-                </button>
+                <div key={grupo.grupo} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setGrupoAbierto((actual) => (actual === grupo.grupo ? null : grupo.grupo))}
+                    aria-haspopup="true"
+                    aria-expanded={grupoAbierto === grupo.grupo}
+                    className={`${ENLACE_CABECERA} gap-1 aria-expanded:bg-institutional-hover ${grupoTieneActivo(grupo) ? ENLACE_CABECERA_ACTIVO : ''}`}
+                  >
+                    {grupo.grupo}
+                    <span className="material-symbols-outlined text-base text-institutional-muted" aria-hidden="true">expand_more</span>
+                  </button>
 
-                {grupoAbierto === grupo.grupo && (
-                  <div className="absolute left-1/2 top-full z-50 mt-2 w-64 -translate-x-1/2 rounded-xl border border-outline-variant bg-surface-container-lowest p-2 shadow-lg dark:border-slate-700 dark:bg-slate-800">
-                    {grupo.items.map((item) => renderItemNavDropdown(item))}
-                  </div>
-                )}
-              </div>
+                  {grupoAbierto === grupo.grupo && (
+                    <div className="absolute left-1/2 top-full z-50 mt-2 w-64 -translate-x-1/2 rounded-lg border border-outline-variant bg-surface-container-lowest p-2 shadow-md [--timix-header-focus:var(--color-primary)]">
+                      {grupo.items.map((item) => renderItemNavDropdown(item))}
+                    </div>
+                  )}
+                </div>
               ),
             )}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1 min-[360px]:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={abrirBuscador}
-              className="inline-flex h-9 w-9 items-center justify-center gap-2 rounded-lg border border-outline text-sm text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface lg:w-auto lg:px-3 dark:border-slate-700"
+              className={`${CONTROL_CABECERA} gap-2 text-sm lg:w-auto lg:px-2`}
               aria-label="Buscar módulo"
               aria-haspopup="dialog"
               aria-keyshortcuts="Control+K Meta+K"
             >
-              <span className="material-symbols-outlined text-[19px]" aria-hidden="true">search</span>
+              <span className="material-symbols-outlined text-xl" aria-hidden="true">search</span>
               <span className="hidden lg:inline">Buscar</span>
-              <kbd className="hidden rounded border border-outline-variant px-1 font-mono text-[10px] text-on-surface-variant 2xl:inline dark:border-slate-600">Ctrl K</kbd>
             </button>
-            <ThemeSelector
-              alCambiar={(nuevo) => {
-                if (idUsuario) guardarPreferenciaTema(idUsuario, nuevo).catch(() => {})
-              }}
-            />
+            <div className="hidden md:block">
+              <ThemeSelector institucional
+                alCambiar={(nuevo) => {
+                  if (idUsuario) guardarPreferenciaTema(idUsuario, nuevo).catch(() => {})
+                }}
+              />
+            </div>
+
+            <button
+              ref={botonTareasRef}
+              type="button"
+              onClick={abrirTareas}
+              aria-label="Abrir panel de tareas"
+              aria-haspopup="dialog"
+              aria-controls={dialogoTareasId}
+              aria-expanded={tareasAbiertas}
+              title="Tareas pendientes"
+              className={CONTROL_CABECERA}
+            >
+              <span className="material-symbols-outlined text-xl" aria-hidden="true">task_alt</span>
+            </button>
 
             <div className="relative" ref={notifRef}>
               <button
@@ -567,11 +592,11 @@ export function AppShell({ activo, children }: AppShellProps) {
                 aria-label="Notificaciones"
                 aria-haspopup="true"
                 aria-expanded={notifAbiertas}
-                className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-surface text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface dark:bg-slate-700"
+                className={`${CONTROL_CABECERA} relative`}
               >
-                <span className="material-symbols-outlined text-[20px]">notifications</span>
+                <span className="material-symbols-outlined text-xl" aria-hidden="true">notifications</span>
                 {hayNoLeidas && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-tertiary ring-2 ring-surface-container-lowest" />
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-institutional-focus ring-2 ring-institutional" />
                 )}
               </button>
 
@@ -584,30 +609,25 @@ export function AppShell({ activo, children }: AppShellProps) {
               )}
             </div>
 
-            <div className="hidden items-center gap-2 pl-1 2xl:flex">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-on-primary">
+            <div className="hidden min-w-0 items-center gap-2 border-l border-institutional-hover pl-3 2xl:flex">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-institutional-hover text-xs font-semibold text-white">
                 {miPerfil ? letraInicial(miPerfil.nombre) : '·'}
               </span>
-              <div className="text-right leading-tight">
-                <p className="text-sm font-semibold text-on-surface">
-                  {miPerfil ? miPerfil.nombre : 'Cargando…'}
+              <div className="max-w-32 min-w-0 text-left leading-tight">
+                <p className="truncate text-sm font-semibold text-white" title={miPerfil?.nombre}>
+                  {miPerfil?.nombre ?? (errorPerfil ? 'Perfil no disponible' : 'Cargando…')}
                 </p>
-                <p className="text-[11px] text-on-surface-variant">{miPerfil?.email ?? ''}</p>
+                <p className="truncate text-xs text-institutional-muted" title={miPerfil?.email}>{miPerfil?.email ?? ''}</p>
               </div>
             </div>
 
-            {/* Botón de icono (h-9 w-9, como notificaciones) y no uno con
-              * texto: el de antes medía ~120px y era lo primero que se
-              * salía de la barra cuando la nav crecía. El texto vive en
-              * aria-label/title, así que sigue siendo alcanzable por
-              * lectores de pantalla y por getByRole(..., { name }). */}
             <button
               onClick={() => void signOut()}
               title="Cerrar sesión"
               aria-label="Cerrar sesión"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-outline text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface dark:border-slate-700"
+              className={CONTROL_CABECERA}
             >
-              <span className="material-symbols-outlined text-[20px]">logout</span>
+              <span className="material-symbols-outlined text-xl" aria-hidden="true">logout</span>
             </button>
           </div>
         </div>
@@ -615,7 +635,7 @@ export function AppShell({ activo, children }: AppShellProps) {
         {menuCompactoAbierto && (
           <nav
             aria-label="Navegación principal"
-            className="max-h-[70vh] overflow-y-auto border-t border-outline-variant bg-surface-container-lowest px-4 py-3 xl:hidden"
+            className="max-h-[min(70dvh,36rem)] overflow-y-auto overscroll-contain border-t border-outline-variant bg-surface-container-lowest px-4 py-3 shadow-md [--timix-header-focus:var(--color-primary)] xl:hidden"
           >
             <Link
               to={INICIO.ruta!}
@@ -632,7 +652,7 @@ export function AppShell({ activo, children }: AppShellProps) {
 
             {nav.map((grupo) => (
               <div key={grupo.grupo} className="mt-3">
-                <p className="px-3 pb-1 text-[11px] font-medium text-on-surface-variant">
+                <p className="px-3 pb-1 text-xs font-semibold text-on-surface-variant">
                   {grupo.grupo}
                 </p>
                 <div onClick={() => setMenuCompactoAbierto(false)}>
@@ -640,9 +660,27 @@ export function AppShell({ activo, children }: AppShellProps) {
                 </div>
               </div>
             ))}
+            <div className="mt-4 border-t border-outline-variant pt-3 md:hidden">
+              <ThemeSelector
+                alCambiar={(nuevo) => {
+                  if (idUsuario) guardarPreferenciaTema(idUsuario, nuevo).catch(() => {})
+                }}
+              />
+            </div>
           </nav>
         )}
       </header>
+
+      <PanelTareas
+        id={dialogoTareasId}
+        abierto={tareasAbiertas}
+        alCerrar={() => setTareasAbiertas(false)}
+        botonAperturaRef={botonTareasRef}
+        alReintentar={idUsuario ? reintentarTareas : undefined}
+        tareas={resultadoTareasActual?.tareas ?? []}
+        cargando={!errorTareas && !resultadoTareasActual}
+        error={errorTareas}
+      />
 
       <dialog
         ref={dialogoBusquedaRef}
@@ -660,7 +698,7 @@ export function AppShell({ activo, children }: AppShellProps) {
       >
         <div>
           <form
-            className="flex items-center gap-3 border-b border-outline-variant px-4"
+            className="flex items-center gap-3 border-b border-outline-variant px-4 focus-within:border-primary"
             onSubmit={(evento) => {
               evento.preventDefault()
               primerResultadoRef.current?.click()
@@ -682,7 +720,7 @@ export function AppShell({ activo, children }: AppShellProps) {
               placeholder="Buscar módulo"
               className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-on-surface-variant"
             />
-            <button type="button" onClick={() => dialogoBusquedaRef.current?.close()} className="rounded-md px-2 py-1 font-mono text-xs text-on-surface-variant hover:bg-surface-container" aria-label="Cerrar buscador">Esc</button>
+            <button type="button" onClick={() => dialogoBusquedaRef.current?.close()} className="min-h-8 rounded-md px-2 text-xs text-on-surface-variant hover:bg-surface-container" aria-label="Cerrar buscador">Esc</button>
           </form>
           <div className="max-h-[min(62dvh,440px)] overflow-y-auto p-2">
             {resultadosNavegacion.map((destino, indice) => (
@@ -706,7 +744,7 @@ export function AppShell({ activo, children }: AppShellProps) {
       {mostrarSubnavAprendiz && (
         <nav
           aria-label="Mi trabajo"
-          className="fixed top-16 z-40 flex w-full gap-1.5 overflow-x-auto border-b border-outline-variant bg-surface-container-low px-4 py-2.5 md:px-6 print:hidden"
+          className="fixed top-16 z-40 flex h-12 w-full items-center gap-1 overflow-x-auto border-b border-outline-variant bg-surface-container-lowest px-4 md:px-6 print:hidden"
         >
           {subnavAprendiz.map((item) => {
             const esActivo = item.etiqueta === activo
@@ -715,10 +753,10 @@ export function AppShell({ activo, children }: AppShellProps) {
                 key={item.ruta}
                 to={item.ruta}
                 aria-current={esActivo ? 'page' : undefined}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${
                   esActivo
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+                    ? 'bg-primary-container text-on-primary-container'
+                    : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
                 }`}
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -727,9 +765,7 @@ export function AppShell({ activo, children }: AppShellProps) {
                 {item.etiqueta}
                 {item.etiqueta === 'Notificaciones' && notificacionesSinLeer > 0 && (
                   <span
-                    className={`ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
-                      esActivo ? 'bg-white/30 text-on-primary' : 'bg-error text-white'
-                    }`}
+                    className="flex h-4 min-w-4 items-center justify-center rounded-full bg-error-container px-1 text-[10px] font-semibold text-on-error-container"
                   >
                     {notificacionesSinLeer}
                   </span>
@@ -742,7 +778,7 @@ export function AppShell({ activo, children }: AppShellProps) {
 
       {errorPerfil && (
         <div
-          className={`fixed z-40 w-full border-b border-red-200 bg-red-50 px-6 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300 print:hidden ${
+          className={`fixed z-40 w-full border-b border-error/30 bg-error-container px-6 py-3 text-sm text-on-error-container print:hidden ${
             mostrarSubnavAprendiz ? 'top-28' : 'top-16'
           }`}
         >
@@ -762,7 +798,7 @@ export function AppShell({ activo, children }: AppShellProps) {
         onClick={() => { setAsistenteAbierto(true); dialogoAsistenteRef.current?.showModal() }}
         aria-label="Abrir asistente de consultas"
         title="Asistente de consultas"
-        className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-lg hover:bg-on-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary print:hidden"
+        className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-lg bg-primary text-on-primary shadow-md hover:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary print:hidden"
       >
         <span className="material-symbols-outlined" aria-hidden="true">chat</span>
       </button>

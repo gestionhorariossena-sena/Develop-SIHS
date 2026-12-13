@@ -46,6 +46,19 @@ def test_no_limpia_huerfanos_si_falla_el_proveedor():
     assert db.execute.call_count == 2
 
 
+def test_limpia_filas_sin_texto_y_no_las_cuenta_como_sin_cambios():
+    db = MagicMock()
+    rows = [(1, "  COD  ", "Programa", None), (2, " ", None, "")]
+    existing = [("1", hashlib.sha256("COD | Programa".encode()).hexdigest(), 2),
+                ("2", "huella-antigua", 2)]
+    db.execute.side_effect = [SimpleNamespace(all=lambda: rows), SimpleNamespace(all=lambda: existing), None]
+
+    result = asyncio.run(indexar_fuente(db, Proveedor(), "programas"))
+
+    assert result == {"fuente": "programas", "leidos": 2, "actualizados": 0, "sin_cambios": 1}
+    assert db.execute.call_args.args[1]["ids"] == ["1"]
+
+
 def test_rechaza_fuentes_no_permitidas():
     with pytest.raises(ValueError):
         asyncio.run(indexar_fuente(MagicMock(), Proveedor(), "usuarios"))

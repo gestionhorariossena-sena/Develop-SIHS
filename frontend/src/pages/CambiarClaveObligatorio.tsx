@@ -85,7 +85,7 @@ export function CambiarClaveObligatorio() {
       </h1>
       <p className="mb-6 text-center text-sm text-slate-500 dark:text-slate-400">
         Tu cuenta se creó con una contraseña temporal. Por seguridad, define una nueva antes de continuar —
-        no podrás usar el resto de SIHS hasta hacerlo.
+        no podrás usar el resto de TIMIX hasta hacerlo.
       </p>
 
       <form onSubmit={handleSubmit}>
