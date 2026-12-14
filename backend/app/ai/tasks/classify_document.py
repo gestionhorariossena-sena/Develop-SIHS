@@ -8,7 +8,7 @@ pertenecían a ningún campo.
 Nadie llama todavía a `clasificar_columnas` desde un flujo real -- queda
 lista para el importador tolerante (Fase 3), que todavía no existe."""
 
-from app.ai.client import generar_json
+from app.ai.legacy_adapter import generar_json
 from app.ai.prompts import prompt_clasificar_columnas
 from app.ai.schemas import ClasificacionColumnas
 

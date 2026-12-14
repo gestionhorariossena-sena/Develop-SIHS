@@ -7,101 +7,11 @@ type GrupoNotificacion = 'Hoy' | 'Ayer' | 'Esta semana'
 
 const GRUPOS: GrupoNotificacion[] = ['Hoy', 'Ayer', 'Esta semana']
 
-const estiloTipo: Record<TipoNotificacion, string> = {
-  cruce:
-    'bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-300',
-  horario:
-    'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300',
-  ambiente:
-    'bg-surface-container text-on-surface-variant dark:bg-slate-700 dark:text-slate-300',
-  sistema:
-    'bg-surface-container text-on-surface-variant dark:bg-slate-700 dark:text-slate-300',
-}
-
-function IconoTipo({ tipo }: { tipo: TipoNotificacion }) {
-  const claseSvg = 'h-4 w-4'
-
-  switch (tipo) {
-    case 'cruce':
-      return (
-        <svg
-          className={claseSvg}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M10.29 3.86 1.82 18a1 1 0 0 0 .86 1.5h18.64a1 1 0 0 0 .86-1.5L13.71 3.86a1 1 0 0 0-1.72 0Z"
-          />
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M12 9v4m0 3h.01"
-          />
-        </svg>
-      )
-
-    case 'horario':
-      return (
-        <svg
-          className={claseSvg}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M8 7V3m8 4V3M4 11h16M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"
-          />
-        </svg>
-      )
-
-    case 'ambiente':
-      return (
-        <svg
-          className={claseSvg}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M12 21s7-6.34 7-11.5A7 7 0 0 0 5 9.5C5 14.66 12 21 12 21Z"
-          />
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"
-          />
-        </svg>
-      )
-
-    case 'sistema':
-      return (
-        <svg
-          className={claseSvg}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9"
-          />
-        </svg>
-      )
-  }
+const ICONO_TIPO: Record<TipoNotificacion, string> = {
+  cruce: 'warning',
+  horario: 'calendar_today',
+  ambiente: 'location_on',
+  sistema: 'notifications',
 }
 
 interface NotificacionesPanelProps {
@@ -219,16 +129,14 @@ export function NotificacionesPanel({
   }
 
   return (
-    <div role="region" aria-label="Panel de notificaciones" className="fixed inset-x-2 top-16 z-50 mt-2 rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:w-80 dark:border-slate-700 dark:bg-slate-800">
-      <span className="absolute -top-1 right-3 hidden h-2 w-2 rotate-45 sm:block border-l border-t border-outline-variant bg-surface-container-lowest dark:border-slate-700 dark:bg-slate-800" />
-
-      <div className="flex items-center justify-between gap-3 border-b border-outline-variant px-4 py-3 dark:border-slate-700">
+    <div role="region" aria-label="Panel de notificaciones" className="fixed inset-x-2 top-16 z-50 mt-2 rounded-lg border border-outline-variant bg-surface-container-lowest shadow-md [--timix-header-focus:var(--color-primary)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:w-80">
+      <div className="flex items-center justify-between gap-3 border-b border-outline-variant px-4 py-3">
         <div>
-          <p className="text-sm font-semibold text-on-surface dark:text-slate-100">
+          <p className="text-sm font-semibold text-on-surface">
             Notificaciones
           </p>
 
-          <p className="text-xs text-on-surface-variant dark:text-slate-400">
+          <p className="text-xs text-on-surface-variant">
             {cantidadNoLeidas > 0
               ? `${cantidadNoLeidas} sin leer`
               : 'Al día'}
@@ -245,10 +153,10 @@ export function NotificacionesPanel({
                 ? 'No hay notificaciones sin leer'
                 : 'Marcar todas como leídas'
             }
-            className={`text-xs font-medium ${
+            className={`min-h-9 rounded-sm text-xs font-medium ${
               cantidadNoLeidas === 0 || marcandoTodas
-                ? 'cursor-not-allowed text-on-surface-variant dark:text-slate-500'
-                : 'text-sena-600 hover:text-sena-700 dark:text-sena-400 dark:hover:text-sena-300'
+                ? 'cursor-not-allowed text-on-surface-variant'
+                : 'text-primary hover:underline'
             }`}
           >
             {marcandoTodas ? 'Marcando…' : 'Marcar leídas'}
@@ -259,28 +167,16 @@ export function NotificacionesPanel({
             onClick={onCerrar}
             title="Cerrar"
             aria-label="Cerrar notificaciones"
-            className="flex h-5 w-5 items-center justify-center rounded text-on-surface-variant hover:bg-surface hover:text-on-surface-variant dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-300"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-on-surface-variant hover:bg-surface-container-low"
           >
-            <svg
-              className="h-3.5 w-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18 18 6M6 6l12 12"
-              />
-            </svg>
+            <span className="material-symbols-outlined text-lg" aria-hidden="true">close</span>
           </button>
         </div>
       </div>
 
       <div className="max-h-80 overflow-y-auto">
         {notificaciones.length === 0 && (
-          <p className="px-4 py-6 text-center text-sm text-on-surface-variant dark:text-slate-400">
+          <p className="px-4 py-6 text-center text-sm text-on-surface-variant">
             No tienes notificaciones.
           </p>
         )}
@@ -295,7 +191,7 @@ export function NotificacionesPanel({
 
           return (
             <div key={grupo}>
-              <p className="px-4 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wide text-on-surface-variant dark:text-slate-400">
+              <p className="px-4 pb-1 pt-3 text-xs font-semibold text-on-surface-variant">
                 {grupo}
               </p>
 
@@ -312,20 +208,16 @@ export function NotificacionesPanel({
                     notificacion.leida ||
                     marcandoId === notificacion.idNotificacion
                   }
-                  className="flex w-full items-start gap-2.5 px-4 py-2.5 text-left hover:bg-surface disabled:cursor-default dark:hover:bg-slate-700/60"
+                  className="flex w-full items-start gap-2 px-4 py-3 text-left enabled:hover:bg-surface-container-low focus-visible:-outline-offset-2 disabled:cursor-default"
                 >
-                  <span className="mt-1.5 w-1.5 shrink-0">
+                  <span className="mt-2 w-2 shrink-0">
                     {!notificacion.leida && (
-                      <span className="block h-1.5 w-1.5 rounded-full bg-orange-500" />
+                      <span className="block h-2 w-2 rounded-full bg-primary" />
                     )}
                   </span>
 
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                      estiloTipo[notificacion.tipo]
-                    }`}
-                  >
-                    <IconoTipo tipo={notificacion.tipo} />
+                  <span className="material-symbols-outlined shrink-0 text-lg text-on-surface-variant" aria-hidden="true">
+                    {ICONO_TIPO[notificacion.tipo]}
                   </span>
 
                   <div className="min-w-0 flex-1">
@@ -333,22 +225,22 @@ export function NotificacionesPanel({
                       <p
                         className={`text-sm ${
                           notificacion.leida
-                            ? 'font-medium text-on-surface-variant dark:text-slate-300'
-                            : 'font-semibold text-on-surface dark:text-slate-100'
+                            ? 'font-medium text-on-surface-variant'
+                            : 'font-semibold text-on-surface'
                         }`}
                       >
                         {notificacion.tipo.charAt(0).toUpperCase() +
                           notificacion.tipo.slice(1)}
                       </p>
 
-                      <span className="shrink-0 text-[11px] text-on-surface-variant dark:text-slate-400">
+                      <span className="shrink-0 text-[11px] text-on-surface-variant">
                         {formatearHora(
                           notificacion.fechaCreacion,
                         )}
                       </span>
                     </div>
 
-                    <p className="mt-0.5 line-clamp-2 text-xs text-on-surface-variant dark:text-slate-400">
+                    <p className="mt-0.5 line-clamp-2 text-xs text-on-surface-variant">
                       {notificacion.mensaje}
                     </p>
                   </div>

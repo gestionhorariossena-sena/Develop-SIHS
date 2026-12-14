@@ -3,7 +3,7 @@ revisando (la barra "¿En qué te ayudo?" del asistente de programación).
 Una llamada por pregunta -- no se dispara sola, el coordinador la escribe
 a propósito."""
 
-from app.ai.client import generar_json
+from app.ai.legacy_adapter import generar_json
 from app.ai.prompts import prompt_responder_pregunta
 from app.ai.schemas import RespuestaPreguntaHorario
 

@@ -43,6 +43,7 @@ from app.api.v1.solicitudes_cambio_horario import router as solicitudes_cambio_h
 from app.api.v1.solicitudes_acceso import router as solicitudes_acceso_router
 from app.api.v1.demo_reset import router as demo_reset_router
 from app.api.v1.eliminacion_segura import router as eliminacion_segura_router
+from app.api.v1.asistente_rag import router as asistente_rag_router
 
 
 _worker_stop_event = Event()
@@ -150,6 +151,7 @@ app.add_middleware(
 )
 
 app.include_router(health_router, prefix="/api/v1")
+app.include_router(asistente_rag_router, prefix="/api/v1")
 app.include_router(usuarios_router, prefix="/api/v1")
 app.include_router(alta_instructores_router, prefix="/api/v1")
 app.include_router(alta_aprendices_router, prefix="/api/v1")

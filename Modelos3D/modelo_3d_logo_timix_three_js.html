@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIMIX 3D - Logo Oficial SENA</title>
+    <!-- Tailwind CSS para UI moderna y responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        .glass-panel {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 transition-colors duration-500" id="appBody">
+
+    <!-- Contenedor Principal del Canvas 3D -->
+    <div id="canvas-container" class="fixed inset-0 w-full h-full z-0"></div>
+
+    <!-- Header Superior Institucional -->
+    <header class="fixed top-0 left-0 right-0 z-10 p-4 sm:p-6 pointer-events-none flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div class="glass-panel bg-white/85 border border-slate-200/70 rounded-2xl px-5 py-3 shadow-lg pointer-events-auto transition-all" id="headerCard">
+            <div class="flex items-center gap-3">
+                <span class="w-3 h-3 rounded-full bg-[#009B3A] animate-pulse"></span>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0B2545]" id="brandTitle">
+                    TIMIX <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#00C49F]/20 text-[#009B3A] ml-1">ISOTIPO 3D</span>
+                </h1>
+            </div>
+            <p class="text-xs sm:text-sm font-medium text-slate-600 mt-0.5" id="brandSubtitle">
+                Sistema Integral de Horarios SENA • Teleinformática Calle 52
+            </p>
+        </div>
+
+        <!-- Paleta de Colores Oficiales -->
+        <div class="glass-panel bg-white/85 border border-slate-200/70 rounded-2xl px-4 py-2.5 shadow-md pointer-events-auto hidden md:flex items-center gap-2.5" id="paletteCard">
+            <span class="text-xs font-semibold text-slate-500 mr-1" id="paletteLabel">Paleta:</span>
+            <div class="w-5 h-5 rounded-full bg-[#009B3A] shadow-inner" title="Verde SENA (#009B3A)"></div>
+            <div class="w-5 h-5 rounded-full bg-[#0B2545] shadow-inner" title="Azul Profundo (#0B2545)"></div>
+            <div class="w-5 h-5 rounded-full bg-[#00C49F] shadow-inner" title="Turquesa Tiempo (#00C49F)"></div>
+            <div class="w-5 h-5 rounded-full bg-[#FF6B00] shadow-inner" title="Naranja Precisión (#FF6B00)"></div>
+        </div>
+    </header>
+
+    <!-- Panel Inferior de Controles Interactivos -->
+    <footer class="fixed bottom-4 left-4 right-4 z-10 flex justify-center pointer-events-none">
+        <div class="glass-panel bg-white/85 border border-slate-200/70 rounded-2xl p-2 sm:p-3 shadow-xl pointer-events-auto flex flex-wrap items-center justify-center gap-2 sm:gap-3 transition-all" id="controlsCard">
+            
+            <!-- Botón Auto-Rotación -->
+            <button id="btnAutoRotate" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#009B3A] text-white shadow-sm hover:bg-[#008230] active:scale-95 transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                <span>Rotación: ON</span>
+            </button>
+
+            <!-- Botón Vista Explotada (Capas 3D) -->
+            <button id="btnExplode" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-[#0B2545] hover:bg-slate-200 active:scale-95 transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                <span>Capas 3D</span>
+            </button>
+
+            <!-- Botón Tema Claro / Oscuro -->
+            <button id="btnTheme" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-[#0B2545] hover:bg-slate-200 active:scale-95 transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                <span>Modo Oscuro</span>
+            </button>
+
+            <!-- Botón Centrar Cámara -->
+            <button id="btnReset" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-[#0B2545] hover:bg-slate-200 active:scale-95 transition flex items-center gap-2" title="Restaurar Vista">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                <span class="hidden sm:inline">Centrar</span>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // CONFIGURACIÓN DE ESCENA Y PALETA TIMIX
+        // ==========================================
+        const COLORS = {
+            senaGreen: 0x009B3A,
+            deepNavy:  0x0B2545,
+            tealCyan:  0x00C49F,
+            orangeAcc: 0xFF6B00,
+            pureWhite: 0xFFFFFF,
+            bgLight:   0xF8FAFC,
+            bgDark:    0x071526
+        };
+
+        let scene, camera, renderer, logoGroup;
+        let layers = [];
+        let gearCenter, gearLeft, gearRight, gearBottom;
+        let minuteHandPivot, hourHandPivot;
+        let isAutoRotating = true;
+        let isExploded = false;
+        let isDarkMode = false;
+
+        // Variables de control orbital (mouse + touch)
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let targetRotation = { x: 0.08, y: -0.22 };
+        let currentRotation = { x: 0.08, y: -0.22 };
+        let targetZoom = 9.0;
+        let currentZoom = 9.0;
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            // 1. Escena
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(COLORS.bgLight);
+
+            // 2. Cámara
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 0, currentZoom);
+
+            // 3. Renderizador con antialiasing y sombras suaves
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            container.appendChild(renderer.domElement);
+
+            // 4. Iluminación de estudio limpia
+            setupLights();
+
+            // 5. Construir el Isotipo 3D de Engranajes en "T" de TIMIX
+            buildTimixGearsLogo();
+
+            // 6. Eventos de interacción y UI
+            setupInteractions();
+            setupUIControls();
+
+            // Iniciar bucle de animación
+            animate();
+        }
+
+        function setupLights() {
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+            scene.add(ambientLight);
+
+            const mainLight = new THREE.DirectionalLight(0xffffff, 0.95);
+            mainLight.position.set(6, 10, 8);
+            mainLight.castShadow = true;
+            scene.add(mainLight);
+
+            const rimLightTeal = new THREE.PointLight(COLORS.tealCyan, 0.85, 22);
+            rimLightTeal.position.set(-6, 4, -4);
+            scene.add(rimLightTeal);
+
+            const rimLightGreen = new THREE.PointLight(COLORS.senaGreen, 0.65, 22);
+            rimLightGreen.position.set(6, -5, 4);
+            scene.add(rimLightGreen);
+        }
+
+        // Helper para materiales PBR
+        function createMat(colorHex, metalness = 0.25, roughness = 0.24) {
+            return new THREE.MeshStandardMaterial({
+                color: colorHex,
+                metalness: metalness,
+                roughness: roughness
+            });
+        }
+
+        // Helper para construir un engranaje 3D con dientes extruidos
+        function createGearMesh(outerRadius, innerRadius, teethCount, toothHeight, depth, colorHex) {
+            const shape = new THREE.Shape();
+            const step = (Math.PI * 2) / teethCount;
+            const toothAngle = step * 0.42;
+
+            for (let i = 0; i < teethCount; i++) {
+                const a0 = i * step;
+                const a1 = a0 + toothAngle * 0.2;
+                const a2 = a0 + toothAngle * 0.8;
+                const a3 = a0 + toothAngle;
+                const a4 = (i + 1) * step;
+
+                const rBase = outerRadius;
+                const rTip = outerRadius + toothHeight;
+
+                if (i === 0) {
+                    shape.moveTo(Math.cos(a0) * rBase, Math.sin(a0) * rBase);
+                } else {
+                    shape.lineTo(Math.cos(a0) * rBase, Math.sin(a0) * rBase);
+                }
+                shape.lineTo(Math.cos(a1) * rTip, Math.sin(a1) * rTip);
+                shape.lineTo(Math.cos(a2) * rTip, Math.sin(a2) * rTip);
+                shape.lineTo(Math.cos(a3) * rBase, Math.sin(a3) * rBase);
+                shape.absarc(0, 0, rBase, a3, a4, false);
+            }
+
+            // Agujero interior del engranaje
+            const holePath = new THREE.Path();
+            holePath.absarc(0, 0, innerRadius, 0, Math.PI * 2, true);
+            shape.holes.push(holePath);
+
+            const extrudeSettings = {
+                depth: depth,
+                bevelEnabled: true,
+                bevelSegments: 2,
+                steps: 1,
+                bevelSize: 0.025,
+                bevelThickness: 0.025
+            };
+
+            const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+            geo.center();
+            const mesh = new THREE.Mesh(geo, createMat(colorHex, 0.28, 0.25));
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        function buildTimixGearsLogo() {
+            logoGroup = new THREE.Group();
+            logoGroup.position.y = 0.25;
+            scene.add(logoGroup);
+
+            // -------------------------------------------------
+            // CAPA 1 (Fondo): Chasis Conector en forma de "T"
+            // -------------------------------------------------
+            const chassisLayer = new THREE.Group();
+
+            // Barra horizontal de soporte en "T"
+            const topBar = new THREE.Mesh(
+                new THREE.BoxGeometry(3.4, 0.24, 0.16),
+                createMat(COLORS.deepNavy, 0.35, 0.3)
+            );
+            topBar.position.set(0, 0.72, 0);
+            chassisLayer.add(topBar);
+
+            // Columna vertical de soporte en "T"
+            const vertBar = new THREE.Mesh(
+                new THREE.BoxGeometry(0.26, 2.35, 0.16),
+                createMat(COLORS.deepNavy, 0.35, 0.3)
+            );
+            vertBar.position.set(0, -0.35, 0);
+            chassisLayer.add(vertBar);
+
+            // Ejes de rotación metálicos detrás de cada engranaje
+            const hubCoords = [
+                { x: 0, y: 0.72, r: 0.32 },
+                { x: -1.68, y: 0.72, r: 0.22 },
+                { x: 1.68, y: 0.72, r: 0.22 },
+                { x: 0, y: -1.45, r: 0.26 }
+            ];
+            hubCoords.forEach(h => {
+                const hub = new THREE.Mesh(
+                    new THREE.CylinderGeometry(h.r, h.r, 0.3, 24),
+                    createMat(COLORS.tealCyan, 0.3, 0.25)
+                );
+                hub.rotation.x = Math.PI / 2;
+                hub.position.set(h.x, h.y, 0.05);
+                chassisLayer.add(hub);
+            });
+
+            chassisLayer.userData = { baseZ: -0.22, explodeZ: -1.15 };
+            chassisLayer.position.z = chassisLayer.userData.baseZ;
+            logoGroup.add(chassisLayer);
+            layers.push(chassisLayer);
+
+            // -------------------------------------------------
+            // CAPA 2 (Central): Sistema de 4 Engranajes Sincronizados
+            // -------------------------------------------------
+            const gearsLayer = new THREE.Group();
+
+            // 1. Engranaje Central Grande (Verde SENA)
+            gearCenter = createGearMesh(1.05, 0.76, 12, 0.18, 0.36, COLORS.senaGreen);
+            gearCenter.position.set(0, 0.72, 0);
+            gearsLayer.add(gearCenter);
+
+            // 2. Engranaje Superior Izquierdo (Verde SENA con núcleo blanco)
+            gearLeft = new THREE.Group();
+            const leftGearBody = createGearMesh(0.56, 0.30, 9, 0.14, 0.32, COLORS.senaGreen);
+            const leftCore = new THREE.Mesh(
+                new THREE.TorusGeometry(0.18, 0.05, 12, 24),
+                createMat(COLORS.pureWhite, 0.1, 0.2)
+            );
+            leftGearBody.add(leftCore);
+            gearLeft.add(leftGearBody);
+            gearLeft.position.set(-1.68, 0.72, 0);
+            gearsLayer.add(gearLeft);
+
+            // 3. Engranaje Superior Derecho (Bicolor Verde SENA / Azul Profundo)
+            gearRight = new THREE.Group();
+            const rightGearBody = createGearMesh(0.56, 0.30, 9, 0.14, 0.32, COLORS.deepNavy);
+            const rightAccentArc = new THREE.Mesh(
+                new THREE.TorusGeometry(0.42, 0.11, 12, 24, Math.PI),
+                createMat(COLORS.senaGreen, 0.2, 0.25)
+            );
+            rightAccentArc.rotation.z = Math.PI / 2;
+            const rightCore = new THREE.Mesh(
+                new THREE.TorusGeometry(0.18, 0.05, 12, 24),
+                createMat(COLORS.tealCyan, 0.1, 0.2)
+            );
+            rightGearBody.add(rightAccentArc, rightCore);
+            gearRight.add(rightGearBody);
+            gearRight.position.set(1.68, 0.72, 0);
+            gearsLayer.add(gearRight);
+
+            // 4. Engranaje Inferior (Bicolor Verde SENA izquierda / Azul Profundo derecha)
+            gearBottom = new THREE.Group();
+            const bottomGearBody = createGearMesh(0.74, 0.42, 10, 0.16, 0.34, COLORS.deepNavy);
+            const bottomGreenHalf = new THREE.Mesh(
+                new THREE.TorusGeometry(0.56, 0.15, 14, 32, Math.PI),
+                createMat(COLORS.senaGreen, 0.25, 0.25)
+            );
+            bottomGreenHalf.rotation.z = Math.PI / 2;
+            const bottomInnerRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.24, 0.06, 12, 28, Math.PI * 1.45),
+                createMat(COLORS.senaGreen, 0.15, 0.2)
+            );
+            bottomInnerRing.rotation.z = Math.PI * 0.3;
+            bottomGearBody.add(bottomGreenHalf, bottomInnerRing);
+            gearBottom.add(bottomGearBody);
+            gearBottom.position.set(0, -1.45, 0);
+            gearsLayer.add(gearBottom);
+
+            gearsLayer.userData = { baseZ: 0.0, explodeZ: 0.0 };
+            gearsLayer.position.z = gearsLayer.userData.baseZ;
+            logoGroup.add(gearsLayer);
+            layers.push(gearsLayer);
+
+            // -------------------------------------------------
+            // CAPA 3 (Frontal): Esfera de Reloj Analógico Central
+            // -------------------------------------------------
+            const clockFaceLayer = new THREE.Group();
+            clockFaceLayer.position.set(0, 0.72, 0);
+
+            // Disco blanco de la esfera del reloj
+            const dialDisc = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.74, 0.74, 0.22, 40),
+                createMat(COLORS.pureWhite, 0.05, 0.18)
+            );
+            dialDisc.rotation.x = Math.PI / 2;
+            clockFaceLayer.add(dialDisc);
+
+            // Bisel interior Azul Profundo
+            const innerBezel = new THREE.Mesh(
+                new THREE.TorusGeometry(0.74, 0.045, 16, 48),
+                createMat(COLORS.deepNavy, 0.3, 0.25)
+            );
+            innerBezel.position.z = 0.09;
+            clockFaceLayer.add(innerBezel);
+
+            // 12 marcas horarias
+            for (let i = 0; i < 12; i++) {
+                const angle = (i / 12) * Math.PI * 2;
+                const isCardinal = i % 3 === 0;
+                const tick = new THREE.Mesh(
+                    new THREE.BoxGeometry(isCardinal ? 0.045 : 0.028, isCardinal ? 0.11 : 0.07, 0.04),
+                    createMat(COLORS.deepNavy)
+                );
+                const r = 0.59;
+                tick.position.set(Math.cos(angle) * r, Math.sin(angle) * r, 0.11);
+                tick.rotation.z = angle - Math.PI / 2;
+                clockFaceLayer.add(tick);
+            }
+
+            // Pivote central y manecillas (en posición 10:10 como el logo)
+            const centerPin = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.065, 0.065, 0.12, 20),
+                createMat(COLORS.deepNavy)
+            );
+            centerPin.rotation.x = Math.PI / 2;
+            centerPin.position.z = 0.14;
+            clockFaceLayer.add(centerPin);
+
+            // Manecilla de Hora (corta)
+            hourHandPivot = new THREE.Group();
+            hourHandPivot.position.z = 0.13;
+            const hourHand = new THREE.Mesh(
+                new THREE.BoxGeometry(0.055, 0.32, 0.035),
+                createMat(COLORS.deepNavy)
+            );
+            hourHand.position.y = 0.14;
+            hourHandPivot.add(hourHand);
+            hourHandPivot.rotation.z = Math.PI / 4; // Apuntando a las 10
+            clockFaceLayer.add(hourHandPivot);
+
+            // Manecilla de Minutos (larga)
+            minuteHandPivot = new THREE.Group();
+            minuteHandPivot.position.z = 0.145;
+            const minuteHand = new THREE.Mesh(
+                new THREE.BoxGeometry(0.045, 0.46, 0.035),
+                createMat(COLORS.senaGreen)
+            );
+            minuteHand.position.y = 0.21;
+            minuteHandPivot.add(minuteHand);
+            minuteHandPivot.rotation.z = -Math.PI / 4; // Apuntando a las 2
+            clockFaceLayer.add(minuteHandPivot);
+
+            clockFaceLayer.userData = { baseZ: 0.12, explodeZ: 1.15 };
+            clockFaceLayer.position.z = clockFaceLayer.userData.baseZ;
+            logoGroup.add(clockFaceLayer);
+            layers.push(clockFaceLayer);
+        }
+
+        // ==========================================
+        // INTERACCIONES ORBITALES (MOUSE + TÁCTIL)
+        // ==========================================
+        function setupInteractions() {
+            const domElement = renderer.domElement;
+
+            // Mouse
+            domElement.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
+
+                targetRotation.y += deltaX * 0.008;
+                targetRotation.x += deltaY * 0.008;
+                targetRotation.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, targetRotation.x));
+
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            // Zoom con rueda del ratón
+            domElement.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                targetZoom += e.deltaY * 0.005;
+                targetZoom = Math.max(4.5, Math.min(16, targetZoom));
+            }, { passive: false });
+
+            // Touch (Móviles y Tablets)
+            let initialPinchDist = null;
+
+            domElement.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.touches.length === 2) {
+                    isDragging = false;
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    initialPinchDist = Math.hypot(dx, dy);
+                }
+            }, { passive: true });
+
+            domElement.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1 && isDragging) {
+                    const deltaX = e.touches[0].clientX - previousMousePosition.x;
+                    const deltaY = e.touches[0].clientY - previousMousePosition.y;
+
+                    targetRotation.y += deltaX * 0.01;
+                    targetRotation.x += deltaY * 0.01;
+                    targetRotation.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, targetRotation.x));
+
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.touches.length === 2 && initialPinchDist !== null) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const currentDist = Math.hypot(dx, dy);
+                    const diff = initialPinchDist - currentDist;
+
+                    targetZoom += diff * 0.025;
+                    targetZoom = Math.max(4.5, Math.min(16, targetZoom));
+                    initialPinchDist = currentDist;
+                }
+            }, { passive: true });
+
+            domElement.addEventListener('touchend', () => {
+                isDragging = false;
+                initialPinchDist = null;
+            });
+
+            // Redimensionado responsivo
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // ==========================================
+        // CONTROLES DE INTERFAZ (UI)
+        // ==========================================
+        function setupUIControls() {
+            const btnAutoRotate = document.getElementById('btnAutoRotate');
+            const btnExplode = document.getElementById('btnExplode');
+            const btnTheme = document.getElementById('btnTheme');
+            const btnReset = document.getElementById('btnReset');
+
+            // 1. Toggle Auto-Rotación
+            btnAutoRotate.addEventListener('click', () => {
+                isAutoRotating = !isAutoRotating;
+                btnAutoRotate.querySelector('span').textContent = isAutoRotating ? 'Rotación: ON' : 'Rotación: OFF';
+                if (isAutoRotating) {
+                    btnAutoRotate.classList.add('bg-[#009B3A]', 'text-white');
+                    btnAutoRotate.classList.remove('bg-slate-200', 'text-[#0B2545]');
+                } else {
+                    btnAutoRotate.classList.remove('bg-[#009B3A]', 'text-white');
+                    btnAutoRotate.classList.add('bg-slate-200', 'text-[#0B2545]');
+                }
+            });
+
+            // 2. Toggle Vista Explotada (Capas 3D)
+            btnExplode.addEventListener('click', () => {
+                isExploded = !isExploded;
+                if (isExploded) {
+                    btnExplode.classList.add('bg-[#00C49F]', 'text-[#0B2545]');
+                    btnExplode.classList.remove('bg-slate-100');
+                } else {
+                    btnExplode.classList.remove('bg-[#00C49F]');
+                    btnExplode.classList.add('bg-slate-100');
+                }
+            });
+
+            // 3. Toggle Modo Claro / Oscuro
+            btnTheme.addEventListener('click', () => {
+                isDarkMode = !isDarkMode;
+                const body = document.getElementById('appBody');
+                const headerCard = document.getElementById('headerCard');
+                const paletteCard = document.getElementById('paletteCard');
+                const controlsCard = document.getElementById('controlsCard');
+                const brandTitle = document.getElementById('brandTitle');
+                const brandSubtitle = document.getElementById('brandSubtitle');
+                const paletteLabel = document.getElementById('paletteLabel');
+
+                if (isDarkMode) {
+                    scene.background = new THREE.Color(COLORS.bgDark);
+                    body.classList.replace('bg-slate-50', 'bg-[#071526]');
+                    [headerCard, paletteCard, controlsCard].forEach(el => {
+                        el.classList.replace('bg-white/85', 'bg-[#0B2545]/85');
+                        el.classList.replace('border-slate-200/70', 'border-slate-700/70');
+                    });
+                    brandTitle.classList.replace('text-[#0B2545]', 'text-white');
+                    brandSubtitle.classList.replace('text-slate-600', 'text-slate-300');
+                    if (paletteLabel) paletteLabel.classList.replace('text-slate-500', 'text-slate-300');
+                    btnTheme.querySelector('span').textContent = 'Modo Claro';
+                } else {
+                    scene.background = new THREE.Color(COLORS.bgLight);
+                    body.classList.replace('bg-[#071526]', 'bg-slate-50');
+                    [headerCard, paletteCard, controlsCard].forEach(el => {
+                        el.classList.replace('bg-[#0B2545]/85', 'bg-white/85');
+                        el.classList.replace('border-slate-700/70', 'border-slate-200/70');
+                    });
+                    brandTitle.classList.replace('text-white', 'text-[#0B2545]');
+                    brandSubtitle.classList.replace('text-slate-300', 'text-slate-600');
+                    if (paletteLabel) paletteLabel.classList.replace('text-slate-300', 'text-slate-500');
+                    btnTheme.querySelector('span').textContent = 'Modo Oscuro';
+                }
+            });
+
+            // 4. Reset Cámara
+            btnReset.addEventListener('click', () => {
+                targetRotation = { x: 0.08, y: -0.22 };
+                targetZoom = 9.0;
+                if (isExploded) btnExplode.click();
+            });
+        }
+
+        // ==========================================
+        // BUCLE PRINCIPAL DE ANIMACIÓN
+        // ==========================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+
+            // Rotación suave automática
+            if (isAutoRotating && !isDragging) {
+                targetRotation.y += 0.005;
+            }
+
+            // Interpolación suave de rotación y zoom
+            currentRotation.x += (targetRotation.x - currentRotation.x) * 0.08;
+            currentRotation.y += (targetRotation.y - currentRotation.y) * 0.08;
+            currentZoom += (targetZoom - currentZoom) * 0.08;
+
+            logoGroup.rotation.x = currentRotation.x;
+            logoGroup.rotation.y = currentRotation.y;
+            camera.position.z = currentZoom;
+
+            // Flotación sutil
+            logoGroup.position.y = 0.25 + Math.sin(time * 1.4) * 0.05;
+
+            // Movimiento sincronizado de engranajes (relación de transmisión real)
+            if (gearCenter && gearLeft && gearRight && gearBottom) {
+                const baseSpeed = time * 0.45;
+                gearCenter.rotation.z = -baseSpeed;
+                gearLeft.rotation.z   = baseSpeed * (12 / 9) + 0.2;
+                gearRight.rotation.z  = baseSpeed * (12 / 9) - 0.2;
+                gearBottom.rotation.z = baseSpeed * (12 / 10);
+            }
+
+            // Movimiento suave de las manecillas del reloj (alrededor de las 10:10)
+            if (minuteHandPivot && hourHandPivot) {
+                minuteHandPivot.rotation.z = -Math.PI / 4 - Math.sin(time * 1.2) * 0.08;
+                hourHandPivot.rotation.z   = Math.PI / 4 - Math.sin(time * 0.3) * 0.03;
+            }
+
+            // Animación de vista explotada por capas
+            layers.forEach(layer => {
+                const targetZ = isExploded ? layer.userData.explodeZ : layer.userData.baseZ;
+                layer.position.z += (targetZ - layer.position.z) * 0.1;
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // Arrancar tras cargar la ventana
+        window.onload = function () {
+            init();
+        };
+    </script>
+</body>
+</html>

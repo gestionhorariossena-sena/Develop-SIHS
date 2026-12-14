@@ -4,6 +4,7 @@ import { render } from '@testing-library/react'
 import { AuthContext } from '../../src/context/auth-context'
 import type { AuthContextValue } from '../../src/context/auth-context'
 import { ThemeProvider } from '../../src/context/ThemeContext'
+import { ChatProvider } from '../../src/context/ChatProvider'
 
 /** Sesión falsa mínima — suficiente para que useAuth() no reviente al
  * renderizar páginas envueltas en <AppShell>, que la exige vía contexto.
@@ -40,7 +41,7 @@ export function renderConProviders(ui: ReactElement, initialEntries: string[] = 
   return render(
     <MemoryRouter initialEntries={initialEntries}>
       <ThemeProvider>
-        <AuthContext.Provider value={crearSesionFalsa()}>{ui}</AuthContext.Provider>
+        <AuthContext.Provider value={crearSesionFalsa()}><ChatProvider>{ui}</ChatProvider></AuthContext.Provider>
       </ThemeProvider>
     </MemoryRouter>,
   )

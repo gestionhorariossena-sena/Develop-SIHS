@@ -260,7 +260,7 @@ export function AuditoriaCruces() {
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-1.5 text-sm font-bold text-on-surface dark:text-slate-100">
                 <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">rule</span>
-                Tipología de Conflictos SIHS
+                Tipología de Conflictos TIMIX
               </h2>
               <span className="rounded-full bg-surface-container px-2 py-0.5 text-xs font-semibold text-on-surface-variant dark:bg-slate-700">
                 {ORDEN_TIPOS.length} reglas

@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIMIX 3D - Mascota Oficial Metálica</title>
+    <!-- Tailwind CSS para UI moderna y responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        .glass-panel {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-[#121417] text-white transition-colors duration-500" id="appBody">
+
+    <!-- Contenedor Principal del Canvas 3D -->
+    <div id="canvas-container" class="fixed inset-0 w-full h-full z-0"></div>
+
+    <!-- Header Superior Institucional -->
+    <header class="fixed top-0 left-0 right-0 z-10 p-4 sm:p-6 pointer-events-none flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div class="glass-panel bg-white/10 border border-white/15 rounded-2xl px-5 py-3 shadow-lg pointer-events-auto transition-all" id="headerCard">
+            <div class="flex items-center gap-3">
+                <span class="w-3 h-3 rounded-full bg-[#8CE14B] animate-pulse"></span>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white" id="brandTitle">
+                    TIMIX <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#009B3A]/30 text-[#8CE14B] ml-1">MASCOTA 3D</span>
+                </h1>
+            </div>
+            <p class="text-xs sm:text-sm font-medium text-slate-300 mt-0.5" id="brandSubtitle">
+                Asistente Inteligente de Horarios • SENA Teleinformática Calle 52
+            </p>
+        </div>
+
+        <!-- Paleta de Colores -->
+        <div class="glass-panel bg-white/10 border border-white/15 rounded-2xl px-4 py-2.5 shadow-md pointer-events-auto hidden md:flex items-center gap-2.5" id="paletteCard">
+            <span class="text-xs font-semibold text-slate-300 mr-1" id="paletteLabel">Acabado:</span>
+            <div class="w-5 h-5 rounded-full bg-[#1E5B2A] border border-white/20" title="Verde Bosque Metálico"></div>
+            <div class="w-5 h-5 rounded-full bg-[#8CE14B] border border-white/20" title="Verde Lima Metálico"></div>
+            <div class="w-5 h-5 rounded-full bg-[#F5B47D] border border-white/20" title="Durazno Metálico"></div>
+            <div class="w-5 h-5 rounded-full bg-[#00C49F] border border-white/20" title="Turquesa Horario"></div>
+            <div class="w-5 h-5 rounded-full bg-[#FF6B00] border border-white/20" title="Naranja Horario"></div>
+        </div>
+    </header>
+
+    <!-- Panel Inferior de Controles Interactivos -->
+    <footer class="fixed bottom-4 left-4 right-4 z-10 flex justify-center pointer-events-none">
+        <div class="glass-panel bg-white/10 border border-white/15 rounded-2xl p-2 sm:p-3 shadow-xl pointer-events-auto flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 transition-all" id="controlsCard">
+            
+            <!-- Botón Simular Cambio de Página (3 Entradas desde fuera de pantalla) -->
+            <button id="btnPageTransition" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#00C49F] text-[#0B2545] shadow-sm hover:bg-[#14E0BA] active:scale-95 transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                <span>Entrada 1: Cascada</span>
+            </button>
+
+            <!-- Botón Saludo Interactivo -->
+            <button id="btnWave" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#009B3A] text-white shadow-sm hover:bg-[#008230] active:scale-95 transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"></path></svg>
+                <span>Saludar</span>
+            </button>
+
+            <!-- Botón Sentadito -->
+            <button id="btnSit" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 text-white hover:bg-white/20 active:scale-95 transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                <span>Sentadito</span>
+            </button>
+
+            <!-- Botón Desarmar / Armar en el Piso -->
+            <button id="btnAssemble" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#F5B47D]/20 text-[#F5B47D] hover:bg-[#F5B47D]/30 active:scale-95 transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                <span>Desarmar</span>
+            </button>
+
+            <!-- Botón Tema Claro / Oscuro -->
+            <button id="btnTheme" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 text-white hover:bg-white/20 active:scale-95 transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                <span>Fondo Claro</span>
+            </button>
+
+            <!-- Botón Centrar Cámara -->
+            <button id="btnReset" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 text-white hover:bg-white/20 active:scale-95 transition flex items-center gap-2" title="Restaurar Vista">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                <span class="hidden sm:inline">Centrar</span>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // PALETA METÁLICA DE TIMIX
+        // ==========================================
+        const TIMIX_COLORS = {
+            forestGreen:  0x1E5B2A,
+            limeFrame:    0x8CE14B,
+            peachBody:    0xF5B47D,
+            creamJoint:   0xFCE6D2,
+            sageClaw:     0xB7C79E,
+            screenDark:   0x14171A,
+            faceGlow:     0xE6FFCC,
+            cellMint:     0xAEE8A8,
+            cellPeach:    0xF5C29B,
+            cellEmpty:    0x262B30,
+            senaGreen:    0x009B3A,
+            tealCyan:     0x00C49F,
+            orangeAcc:    0xFF6B00,
+            deepNavy:     0x0B2545,
+            bgDark:       0x121417,
+            bgLight:      0xF1F5F9
+        };
+
+        let scene, camera, renderer, robotGroup;
+        let headGroup, torsoGroup, leftArmPivot, rightArmPivot, legsGroup;
+        let leftLegPivot, rightLegPivot, shadowDisc;
+        let modularParts = [];
+
+        let isDarkMode = true;
+        let isDisassembled = false;
+        let isSitting = false;
+        let assembleStartTime = 0;
+        let isPageEntering = true;
+        let pageEnterStartTime = 0;
+        let currentEntranceMode = 0; // 0: Cascada, 1: Órbita Espiral, 2: Salto desde Suelo
+        let entranceCount = 0;
+        let waveBoost = 0;
+        let sitProgress = 0;
+
+        const ENTRANCE_MODES = [
+            { name: 'Entrada 1: Cascada', stepDelay: 0.15, lerp: 0.12 },
+            { name: 'Entrada 2: Espiral', stepDelay: 0.11, lerp: 0.11 },
+            { name: 'Entrada 3: Salto',   stepDelay: 0.13, lerp: 0.13 }
+        ];
+
+        // Variables de control orbital (mouse + touch)
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let targetRotation = { x: 0.06, y: -0.18 };
+        let currentRotation = { x: 0.06, y: -0.18 };
+        let targetZoom = 8.4;
+        let currentZoom = 8.4;
+
+        const clock = new THREE.Clock();
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            // 1. Escena
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(TIMIX_COLORS.bgDark);
+
+            // 2. Cámara
+            camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 0.1, currentZoom);
+
+            // 3. Renderizador
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.25;
+            container.appendChild(renderer.domElement);
+
+            // 4. Iluminación especular para acabado metálico brillante
+            setupStudioLights();
+
+            // 5. Construir Mascota TIMIX
+            buildTimixRobot();
+
+            // 6. Controles
+            setupInteractions();
+            setupUIControls();
+
+            animate();
+        }
+
+        function setupStudioLights() {
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x263238, 0.85);
+            hemiLight.position.set(0, 10, 0);
+            scene.add(hemiLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+            keyLight.position.set(5, 9, 7);
+            keyLight.castShadow = true;
+            scene.add(keyLight);
+
+            const fillLight = new THREE.DirectionalLight(0xB8F2E6, 0.75);
+            fillLight.position.set(-7, 4, 5);
+            scene.add(fillLight);
+
+            const rimLight = new THREE.DirectionalLight(0xFFF3E0, 0.85);
+            rimLight.position.set(0, 7, -7);
+            scene.add(rimLight);
+        }
+
+        // Material metálico brillante
+        function createMetallicMat(colorHex, metalness = 0.76, roughness = 0.2) {
+            return new THREE.MeshStandardMaterial({
+                color: colorHex,
+                metalness: metalness,
+                roughness: roughness
+            });
+        }
+
+        // Material emisivo para pantalla y expresión facial
+        function createGlowMat(colorHex, intensity = 1.15) {
+            return new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: colorHex,
+                emissiveIntensity: intensity,
+                roughness: 0.25,
+                metalness: 0.1
+            });
+        }
+
+        // Helper: Bloque rectangular con bordes redondeados
+        function createRoundedBoxMesh(width, height, depth, radius, material) {
+            const shape = new THREE.Shape();
+            const x = -width / 2;
+            const y = -height / 2;
+
+            shape.moveTo(x, y + radius);
+            shape.lineTo(x, y + height - radius);
+            shape.quadraticCurveTo(x, y + height, x + radius, y + height);
+            shape.lineTo(x + width - radius, y + height);
+            shape.quadraticCurveTo(x + width, y + height, x + width, y + height - radius);
+            shape.lineTo(x + width, y + radius);
+            shape.quadraticCurveTo(x + width, y, x + width - radius, y);
+            shape.lineTo(x + radius, y);
+            shape.quadraticCurveTo(x, y, x, y + radius);
+
+            const bevel = Math.min(radius * 0.35, 0.08);
+            const extrudeSettings = {
+                depth: Math.max(0.02, depth - bevel * 2),
+                bevelEnabled: true,
+                bevelSegments: 4,
+                steps: 1,
+                bevelSize: bevel,
+                bevelThickness: bevel
+            };
+
+            const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+            geo.center();
+            const mesh = new THREE.Mesh(geo, material);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        // Helper: Pin cilíndrico superior estilo bloque modular
+        function createStud(radius, height, material) {
+            const group = new THREE.Group();
+            const cyl = new THREE.Mesh(
+                new THREE.CylinderGeometry(radius, radius, height, 28),
+                material
+            );
+            const topBevel = new THREE.Mesh(
+                new THREE.TorusGeometry(radius - 0.02, 0.02, 12, 28),
+                material
+            );
+            topBevel.rotation.x = Math.PI / 2;
+            topBevel.position.y = height / 2 - 0.01;
+            group.add(cyl, topBevel);
+            return group;
+        }
+
+        // Helper: Pinza robótica en forma de "C" abierta
+        function createClawMesh(material) {
+            const shape = new THREE.Shape();
+            const outerR = 0.25;
+            const innerR = 0.13;
+            const gapHalfAngle = 0.62;
+            const startAngle = Math.PI / 2 + gapHalfAngle;
+            const endAngle = Math.PI * 2.5 - gapHalfAngle;
+
+            shape.absarc(0, 0, outerR, startAngle, endAngle, false);
+            const tip1CenterAngle = endAngle;
+            const midR = (outerR + innerR) / 2;
+            const tipR = (outerR - innerR) / 2;
+            shape.absarc(
+                Math.cos(tip1CenterAngle) * midR,
+                Math.sin(tip1CenterAngle) * midR,
+                tipR,
+                tip1CenterAngle,
+                tip1CenterAngle + Math.PI,
+                false
+            );
+            shape.absarc(0, 0, innerR, endAngle, startAngle, true);
+            const tip2CenterAngle = startAngle;
+            shape.absarc(
+                Math.cos(tip2CenterAngle) * midR,
+                Math.sin(tip2CenterAngle) * midR,
+                tipR,
+                tip2CenterAngle + Math.PI,
+                tip2CenterAngle,
+                false
+            );
+
+            const geo = new THREE.ExtrudeGeometry(shape, {
+                depth: 0.16,
+                bevelEnabled: true,
+                bevelSegments: 3,
+                steps: 1,
+                bevelSize: 0.025,
+                bevelThickness: 0.025
+            });
+            geo.center();
+            const mesh = new THREE.Mesh(geo, material);
+            mesh.castShadow = true;
+            return mesh;
+        }
+
+        function buildTimixRobot() {
+            robotGroup = new THREE.Group();
+            robotGroup.position.y = 0.15;
+            scene.add(robotGroup);
+
+            const matForest = createMetallicMat(TIMIX_COLORS.forestGreen, 0.78, 0.2);
+            const matLime   = createMetallicMat(TIMIX_COLORS.limeFrame, 0.72, 0.22);
+            const matPeach  = createMetallicMat(TIMIX_COLORS.peachBody, 0.74, 0.22);
+            const matCream  = createMetallicMat(TIMIX_COLORS.creamJoint, 0.68, 0.24);
+            const matClaw   = createMetallicMat(TIMIX_COLORS.sageClaw, 0.82, 0.18);
+            const matScreen = createMetallicMat(TIMIX_COLORS.screenDark, 0.35, 0.14);
+            const matGlow   = createGlowMat(TIMIX_COLORS.faceGlow, 1.25);
+
+            // =================================================
+            // 1. CABEZA DE TIMIX
+            // =================================================
+            headGroup = new THREE.Group();
+            headGroup.position.set(0, 1.85, 0);
+
+            const headShell = createRoundedBoxMesh(2.05, 1.52, 1.22, 0.24, matForest);
+            headGroup.add(headShell);
+
+            [-0.46, 0.46].forEach(xPos => {
+                const stud = createStud(0.27, 0.22, matForest);
+                stud.position.set(xPos, 0.84, 0);
+                headGroup.add(stud);
+            });
+
+            const limeBezel = createRoundedBoxMesh(1.66, 1.12, 0.14, 0.2, matLime);
+            limeBezel.position.set(0, 0, 0.58);
+            headGroup.add(limeBezel);
+
+            const faceScreen = createRoundedBoxMesh(1.48, 0.94, 0.08, 0.16, matScreen);
+            faceScreen.position.set(0, 0, 0.63);
+            headGroup.add(faceScreen);
+
+            // Ojos felices en arco
+            [-0.42, 0.42].forEach(eyeX => {
+                const eyeCurve = new THREE.TorusGeometry(0.14, 0.036, 12, 24, Math.PI);
+                const eyeMesh = new THREE.Mesh(eyeCurve, matGlow);
+                eyeMesh.position.set(eyeX, 0.08, 0.68);
+                headGroup.add(eyeMesh);
+            });
+
+            // Boca sonriente
+            const smileShape = new THREE.Shape();
+            smileShape.absarc(0, 0, 0.14, Math.PI, Math.PI * 2, false);
+            smileShape.lineTo(0.14, 0);
+            const smileGeo = new THREE.ExtrudeGeometry(smileShape, {
+                depth: 0.02,
+                bevelEnabled: true,
+                bevelSegments: 2,
+                bevelSize: 0.01,
+                bevelThickness: 0.01
+            });
+            const smileMesh = new THREE.Mesh(smileGeo, matGlow);
+            smileMesh.position.set(0, -0.1, 0.67);
+            headGroup.add(smileMesh);
+
+            robotGroup.add(headGroup);
+
+            // =================================================
+            // 2. TORSO Y CUADRÍCULA DE HORARIOS ASIGNADOS
+            // =================================================
+            torsoGroup = new THREE.Group();
+            torsoGroup.position.set(0, 0.12, 0);
+
+            [-0.44, 0.44].forEach(xPos => {
+                const neckStud = createStud(0.24, 0.24, matPeach);
+                neckStud.position.set(xPos, 0.96, 0);
+                torsoGroup.add(neckStud);
+            });
+
+            const chestBlock = createRoundedBoxMesh(1.78, 1.72, 1.15, 0.18, matPeach);
+            torsoGroup.add(chestBlock);
+
+            const chestScreen = createRoundedBoxMesh(1.42, 1.32, 0.08, 0.12, matScreen);
+            chestScreen.position.set(0, -0.02, 0.56);
+            torsoGroup.add(chestScreen);
+
+            // Parrilla 3x5 con materias programadas
+            const cellMatMint   = createMetallicMat(TIMIX_COLORS.cellMint, 0.5, 0.25);
+            const cellMatPeach  = createMetallicMat(TIMIX_COLORS.cellPeach, 0.5, 0.25);
+            const cellMatSena   = createGlowMat(TIMIX_COLORS.senaGreen, 0.85);
+            const cellMatTeal   = createGlowMat(TIMIX_COLORS.tealCyan, 0.85);
+            const cellMatOrange = createGlowMat(TIMIX_COLORS.orangeAcc, 0.85);
+            const cellMatEmpty  = createMetallicMat(TIMIX_COLORS.cellEmpty, 0.3, 0.45);
+
+            const scheduleMatrix = [
+                [cellMatSena,   cellMatEmpty,  cellMatTeal,   cellMatMint,   cellMatEmpty],
+                [cellMatEmpty,  cellMatOrange, cellMatPeach,  cellMatEmpty,  cellMatTeal],
+                [cellMatTeal,   cellMatMint,   cellMatEmpty,  cellMatOrange, cellMatSena]
+            ];
+
+            const rows = 3;
+            const cols = 5;
+            const cellW = 0.23;
+            const cellH = 0.34;
+            const gapX = 0.035;
+            const gapY = 0.055;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const matCell = scheduleMatrix[r][c];
+                    const cellMesh = createRoundedBoxMesh(cellW, cellH, 0.04, 0.025, matCell);
+                    const posX = (c - (cols - 1) / 2) * (cellW + gapX);
+                    const posY = ((rows - 1) / 2 - r) * (cellH + gapY) - 0.02;
+                    cellMesh.position.set(posX, posY, 0.61);
+                    torsoGroup.add(cellMesh);
+                }
+            }
+
+            robotGroup.add(torsoGroup);
+
+            // =================================================
+            // 3. BRAZO DERECHO (En reposo hacia abajo)
+            // =================================================
+            rightArmPivot = new THREE.Group();
+            rightArmPivot.position.set(-1.18, 0.56, 0);
+
+            const rightShoulderStud = createStud(0.2, 0.16, matForest);
+            rightShoulderStud.position.set(0, 0.36, 0);
+            rightArmPivot.add(rightShoulderStud);
+
+            const rightUpperArm = createRoundedBoxMesh(0.46, 0.72, 0.46, 0.1, matForest);
+            rightUpperArm.position.set(0, -0.05, 0);
+            rightArmPivot.add(rightUpperArm);
+
+            const rightForearm = createRoundedBoxMesh(0.42, 0.54, 0.42, 0.08, matCream);
+            rightForearm.position.set(-0.08, -0.62, 0.05);
+            rightForearm.rotation.z = -0.22;
+            rightArmPivot.add(rightForearm);
+
+            const rightClaw = createClawMesh(matClaw);
+            rightClaw.position.set(-0.18, -1.04, 0.08);
+            rightClaw.rotation.z = Math.PI - 0.25;
+            rightArmPivot.add(rightClaw);
+
+            robotGroup.add(rightArmPivot);
+
+            // =================================================
+            // 4. BRAZO IZQUIERDO (Levantado saludando)
+            // =================================================
+            leftArmPivot = new THREE.Group();
+            leftArmPivot.position.set(1.06, 0.45, 0);
+
+            const leftShoulder = createRoundedBoxMesh(0.46, 0.52, 0.46, 0.1, matForest);
+            leftShoulder.position.set(0.06, -0.05, 0);
+            leftArmPivot.add(leftShoulder);
+
+            const leftForearmArm = createRoundedBoxMesh(0.44, 0.74, 0.44, 0.1, matForest);
+            leftForearmArm.position.set(0.26, 0.34, 0.04);
+            leftForearmArm.rotation.z = -0.45;
+            leftArmPivot.add(leftForearmArm);
+
+            const leftWrist = createRoundedBoxMesh(0.42, 0.5, 0.42, 0.08, matCream);
+            leftWrist.position.set(0.5, 0.84, 0.06);
+            leftWrist.rotation.z = -0.35;
+            leftArmPivot.add(leftWrist);
+
+            const leftClaw = createClawMesh(matClaw);
+            leftClaw.position.set(0.66, 1.28, 0.08);
+            leftClaw.rotation.z = -0.35;
+            leftArmPivot.add(leftClaw);
+
+            robotGroup.add(leftArmPivot);
+
+            // =================================================
+            // 5. CADERA, PIERNAS ARTICULADAS Y BOTAS
+            // =================================================
+            legsGroup = new THREE.Group();
+            legsGroup.position.set(0, -1.25, 0);
+
+            [-0.44, 0.44].forEach(xPos => {
+                const waistStud = createStud(0.23, 0.22, matCream);
+                waistStud.position.set(xPos, 0.48, 0);
+                legsGroup.add(waistStud);
+            });
+
+            const pelvisBlock = createRoundedBoxMesh(1.66, 0.56, 1.04, 0.14, matCream);
+            pelvisBlock.position.set(0, 0.15, 0);
+            legsGroup.add(pelvisBlock);
+
+            leftLegPivot = new THREE.Group();
+            leftLegPivot.position.set(-0.46, -0.05, 0);
+            rightLegPivot = new THREE.Group();
+            rightLegPivot.position.set(0.46, -0.05, 0);
+
+            [leftLegPivot, rightLegPivot].forEach(legPivot => {
+                const legBlock = createRoundedBoxMesh(0.64, 0.54, 0.86, 0.1, matCream);
+                legBlock.position.set(0, -0.25, 0);
+                legPivot.add(legBlock);
+
+                const bootUpper = createRoundedBoxMesh(0.68, 0.32, 1.02, 0.1, matForest);
+                bootUpper.position.set(0, -0.62, 0.08);
+                legPivot.add(bootUpper);
+
+                const bootSole = createRoundedBoxMesh(0.7, 0.18, 1.04, 0.07, matLime);
+                bootSole.position.set(0, -0.84, 0.08);
+                legPivot.add(bootSole);
+
+                legsGroup.add(legPivot);
+            });
+
+            robotGroup.add(legsGroup);
+
+            // Sombra proyectada en el piso
+            const shadowGeo = new THREE.CircleGeometry(1.75, 40);
+            const shadowMat = new THREE.MeshBasicMaterial({
+                color: 0x000000,
+                transparent: true,
+                opacity: 0.28
+            });
+            shadowDisc = new THREE.Mesh(shadowGeo, shadowMat);
+            shadowDisc.rotation.x = -Math.PI / 2;
+            shadowDisc.position.set(0, -2.23, 0);
+            scene.add(shadowDisc);
+
+            // Registrar piezas modulares con sus 3 variantes de entrada fuera de pantalla
+            modularParts = [
+                {
+                    group: legsGroup,
+                    assembledPos: new THREE.Vector3(0, -1.25, 0),
+                    assembledRot: new THREE.Euler(0, 0, 0),
+                    floorPos: new THREE.Vector3(-0.95, -1.28, 0.75),
+                    floorRot: new THREE.Euler(0, 0.32, 0),
+                    entrances: [
+                        // Modo 0: Cascada (desde abajo)
+                        { pos: new THREE.Vector3(0, -12.5, 2.0), rot: new THREE.Euler(-0.6, 0.4, 0) },
+                        // Modo 1: Órbita Espiral (desde atrás-izquierda girando)
+                        { pos: new THREE.Vector3(-8.5, 6.0, -9.0), rot: new THREE.Euler(0.3, Math.PI * 1.5, 0.2) },
+                        // Modo 2: Salto desde el suelo (desde profundidad inferior frontal)
+                        { pos: new THREE.Vector3(-2.5, -11.0, 6.5), rot: new THREE.Euler(0.9, -0.3, 0.15) }
+                    ],
+                    order: 0
+                },
+                {
+                    group: torsoGroup,
+                    assembledPos: new THREE.Vector3(0, 0.12, 0),
+                    assembledRot: new THREE.Euler(0, 0, 0),
+                    floorPos: new THREE.Vector3(1.15, -1.56, 0.45),
+                    floorRot: new THREE.Euler(0, -0.38, 0),
+                    entrances: [
+                        // Modo 0: Cascada (desde arriba)
+                        { pos: new THREE.Vector3(0, 12.5, -2.5), rot: new THREE.Euler(0.45, Math.PI, 0) },
+                        // Modo 1: Órbita Espiral (desde derecha-arriba)
+                        { pos: new THREE.Vector3(9.5, 8.5, -6.5), rot: new THREE.Euler(-0.25, -Math.PI * 1.5, -0.2) },
+                        // Modo 2: Salto desde el suelo
+                        { pos: new THREE.Vector3(2.2, -12.0, 5.5), rot: new THREE.Euler(1.1, 0.4, -0.2) }
+                    ],
+                    order: 1
+                },
+                {
+                    group: rightArmPivot,
+                    assembledPos: new THREE.Vector3(-1.18, 0.56, 0),
+                    assembledRot: new THREE.Euler(0, 0, 0),
+                    floorPos: new THREE.Vector3(-2.35, -1.98, -0.35),
+                    floorRot: new THREE.Euler(Math.PI / 2, 0.15, 0.45),
+                    entrances: [
+                        // Modo 0: Cascada (desde izquierda)
+                        { pos: new THREE.Vector3(-14.5, 3.5, 1.5), rot: new THREE.Euler(0.4, -0.5, 1.4) },
+                        // Modo 1: Órbita Espiral (desde frente-izquierda)
+                        { pos: new THREE.Vector3(-10.0, -4.0, 7.5), rot: new THREE.Euler(0.5, Math.PI, -1.2) },
+                        // Modo 2: Salto desde el suelo
+                        { pos: new THREE.Vector3(-6.0, -11.5, 3.5), rot: new THREE.Euler(0.8, -0.6, 1.5) }
+                    ],
+                    order: 2
+                },
+                {
+                    group: leftArmPivot,
+                    assembledPos: new THREE.Vector3(1.06, 0.45, 0),
+                    assembledRot: new THREE.Euler(0, 0, 0),
+                    floorPos: new THREE.Vector3(2.45, -1.98, -0.35),
+                    floorRot: new THREE.Euler(Math.PI / 2, -0.15, -0.55),
+                    entrances: [
+                        // Modo 0: Cascada (desde derecha)
+                        { pos: new THREE.Vector3(14.5, 3.5, 1.5), rot: new THREE.Euler(-0.4, 0.5, -1.4) },
+                        // Modo 1: Órbita Espiral (desde atrás-derecha)
+                        { pos: new THREE.Vector3(10.0, -4.0, -7.5), rot: new THREE.Euler(-0.5, -Math.PI, 1.2) },
+                        // Modo 2: Salto desde el suelo
+                        { pos: new THREE.Vector3(6.0, -11.5, 3.5), rot: new THREE.Euler(0.8, 0.6, -1.5) }
+                    ],
+                    order: 2
+                },
+                {
+                    group: headGroup,
+                    assembledPos: new THREE.Vector3(0, 1.85, 0),
+                    assembledRot: new THREE.Euler(0, 0, 0),
+                    floorPos: new THREE.Vector3(-0.05, -1.46, -1.25),
+                    floorRot: new THREE.Euler(-0.08, 0.14, 0.04),
+                    entrances: [
+                        // Modo 0: Cascada (desde arriba con giro)
+                        { pos: new THREE.Vector3(0, 14.5, 1.8), rot: new THREE.Euler(-0.5, -Math.PI, 0.25) },
+                        // Modo 1: Órbita Espiral (cenital en espiral)
+                        { pos: new THREE.Vector3(0, 15.5, -8.5), rot: new THREE.Euler(0.35, Math.PI * 2, 0) },
+                        // Modo 2: Salto desde el suelo (salto alto sobre el torso)
+                        { pos: new THREE.Vector3(0, -13.5, 7.5), rot: new THREE.Euler(-1.2, Math.PI, 0) }
+                    ],
+                    order: 3
+                }
+            ];
+
+            // Iniciar con la primera animación de entrada desde fuera de pantalla
+            triggerPageEntrance(0);
+        }
+
+        // ==========================================
+        // INTERACCIONES ORBITALES (MOUSE + TÁCTIL)
+        // ==========================================
+        function setupInteractions() {
+            const domElement = renderer.domElement;
+
+            domElement.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
+
+                targetRotation.y += deltaX * 0.008;
+                targetRotation.x += deltaY * 0.008;
+                targetRotation.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, targetRotation.x));
+
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            domElement.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                targetZoom += e.deltaY * 0.005;
+                targetZoom = Math.max(4.5, Math.min(15, targetZoom));
+            }, { passive: false });
+
+            let initialPinchDist = null;
+
+            domElement.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.touches.length === 2) {
+                    isDragging = false;
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    initialPinchDist = Math.hypot(dx, dy);
+                }
+            }, { passive: true });
+
+            domElement.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1 && isDragging) {
+                    const deltaX = e.touches[0].clientX - previousMousePosition.x;
+                    const deltaY = e.touches[0].clientY - previousMousePosition.y;
+
+                    targetRotation.y += deltaX * 0.01;
+                    targetRotation.x += deltaY * 0.01;
+                    targetRotation.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, targetRotation.x));
+
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.touches.length === 2 && initialPinchDist !== null) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const currentDist = Math.hypot(dx, dy);
+                    const diff = initialPinchDist - currentDist;
+
+                    targetZoom += diff * 0.025;
+                    targetZoom = Math.max(4.5, Math.min(15, targetZoom));
+                    initialPinchDist = currentDist;
+                }
+            }, { passive: true });
+
+            domElement.addEventListener('touchend', () => {
+                isDragging = false;
+                initialPinchDist = null;
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // ==========================================
+        // CONTROLES DE INTERFAZ (UI)
+        // ==========================================
+        function triggerPageEntrance(forcedMode = null) {
+            isDisassembled = false;
+            isSitting = false;
+            isPageEntering = true;
+            pageEnterStartTime = clock.getElapsedTime();
+            assembleStartTime = pageEnterStartTime;
+            waveBoost = 0.9;
+
+            if (typeof forcedMode === 'number' && forcedMode >= 0 && forcedMode < ENTRANCE_MODES.length) {
+                currentEntranceMode = forcedMode;
+            } else {
+                currentEntranceMode = entranceCount % ENTRANCE_MODES.length;
+            }
+            entranceCount++;
+
+            const btnPageTransition = document.getElementById('btnPageTransition');
+            const btnSit = document.getElementById('btnSit');
+            const btnAssemble = document.getElementById('btnAssemble');
+
+            if (btnPageTransition) {
+                btnPageTransition.querySelector('span').textContent = ENTRANCE_MODES[currentEntranceMode].name;
+            }
+            if (btnSit) {
+                btnSit.classList.add('bg-white/10', 'text-white');
+                btnSit.classList.remove('bg-[#8CE14B]', 'text-[#121417]');
+                btnSit.querySelector('span').textContent = 'Sentadito';
+            }
+            if (btnAssemble) {
+                btnAssemble.querySelector('span').textContent = 'Desarmar';
+                btnAssemble.classList.add('bg-[#F5B47D]/20', 'text-[#F5B47D]');
+                btnAssemble.classList.remove('bg-[#F5B47D]', 'text-[#121417]');
+            }
+
+            // Teletransportar instantáneamente las piezas según el modo de entrada seleccionado
+            modularParts.forEach(part => {
+                const startTransform = part.entrances[currentEntranceMode];
+                part.group.position.copy(startTransform.pos);
+                part.group.rotation.copy(startTransform.rot);
+            });
+            if (shadowDisc) {
+                shadowDisc.scale.set(0.01, 0.01, 1);
+            }
+        }
+
+        // Método global para llamarlo al cambiar de ruta en la web (SPA / Router)
+        // Uso: window.playTimixPageTransition() (alterna entre las 3) o window.playTimixPageTransition(0|1|2)
+        window.playTimixPageTransition = triggerPageEntrance;
+
+        function setupUIControls() {
+            const btnPageTransition = document.getElementById('btnPageTransition');
+            const btnWave = document.getElementById('btnWave');
+            const btnSit = document.getElementById('btnSit');
+            const btnAssemble = document.getElementById('btnAssemble');
+            const btnTheme = document.getElementById('btnTheme');
+            const btnReset = document.getElementById('btnReset');
+
+            // 1. Simular Cambio de Página (alterna entre Entrada 1, Entrada 2 y Entrada 3)
+            btnPageTransition.addEventListener('click', () => {
+                triggerPageEntrance();
+            });
+
+            // 2. Saludar
+            btnWave.addEventListener('click', () => {
+                if (isDisassembled) {
+                    isDisassembled = false;
+                    isPageEntering = false;
+                    assembleStartTime = clock.getElapsedTime();
+                    btnAssemble.querySelector('span').textContent = 'Desarmar';
+                    btnAssemble.classList.add('bg-[#F5B47D]/20', 'text-[#F5B47D]');
+                    btnAssemble.classList.remove('bg-[#F5B47D]', 'text-[#121417]');
+                }
+                waveBoost = 1.0;
+            });
+
+            // 3. Sentadito
+            btnSit.addEventListener('click', () => {
+                if (isDisassembled) {
+                    isDisassembled = false;
+                    isPageEntering = false;
+                    assembleStartTime = clock.getElapsedTime();
+                    btnAssemble.querySelector('span').textContent = 'Desarmar';
+                    btnAssemble.classList.add('bg-[#F5B47D]/20', 'text-[#F5B47D]');
+                    btnAssemble.classList.remove('bg-[#F5B47D]', 'text-[#121417]');
+                }
+                isSitting = !isSitting;
+                if (isSitting) {
+                    btnSit.classList.remove('bg-white/10', 'text-white');
+                    btnSit.classList.add('bg-[#8CE14B]', 'text-[#121417]');
+                    btnSit.querySelector('span').textContent = 'De Pie';
+                } else {
+                    btnSit.classList.add('bg-white/10', 'text-white');
+                    btnSit.classList.remove('bg-[#8CE14B]', 'text-[#121417]');
+                    btnSit.querySelector('span').textContent = 'Sentadito';
+                }
+            });
+
+            // 4. Desarmar / Armar
+            btnAssemble.addEventListener('click', () => {
+                isDisassembled = !isDisassembled;
+                isPageEntering = false;
+                if (isDisassembled) {
+                    isSitting = false;
+                    btnSit.classList.add('bg-white/10', 'text-white');
+                    btnSit.classList.remove('bg-[#8CE14B]', 'text-[#121417]');
+                    btnSit.querySelector('span').textContent = 'Sentadito';
+
+                    btnAssemble.querySelector('span').textContent = 'Armar TIMIX';
+                    btnAssemble.classList.remove('bg-[#F5B47D]/20', 'text-[#F5B47D]');
+                    btnAssemble.classList.add('bg-[#F5B47D]', 'text-[#121417]');
+                } else {
+                    assembleStartTime = clock.getElapsedTime();
+                    btnAssemble.querySelector('span').textContent = 'Desarmar';
+                    btnAssemble.classList.add('bg-[#F5B47D]/20', 'text-[#F5B47D]');
+                    btnAssemble.classList.remove('bg-[#F5B47D]', 'text-[#121417]');
+                }
+            });
+
+            // 5. Fondo Oscuro / Claro
+            btnTheme.addEventListener('click', () => {
+                isDarkMode = !isDarkMode;
+                const body = document.getElementById('appBody');
+                const headerCard = document.getElementById('headerCard');
+                const paletteCard = document.getElementById('paletteCard');
+                const controlsCard = document.getElementById('controlsCard');
+                const brandTitle = document.getElementById('brandTitle');
+                const brandSubtitle = document.getElementById('brandSubtitle');
+                const paletteLabel = document.getElementById('paletteLabel');
+
+                if (isDarkMode) {
+                    scene.background = new THREE.Color(TIMIX_COLORS.bgDark);
+                    body.classList.replace('bg-slate-100', 'bg-[#121417]');
+                    [headerCard, paletteCard, controlsCard].forEach(el => {
+                        el.classList.replace('bg-white/85', 'bg-white/10');
+                        el.classList.replace('border-slate-200', 'border-white/15');
+                    });
+                    brandTitle.classList.replace('text-[#0B2545]', 'text-white');
+                    brandSubtitle.classList.replace('text-slate-600', 'text-slate-300');
+                    if (paletteLabel) paletteLabel.classList.replace('text-slate-500', 'text-slate-300');
+                    btnTheme.querySelector('span').textContent = 'Fondo Claro';
+                } else {
+                    scene.background = new THREE.Color(TIMIX_COLORS.bgLight);
+                    body.classList.replace('bg-[#121417]', 'bg-slate-100');
+                    [headerCard, paletteCard, controlsCard].forEach(el => {
+                        el.classList.replace('bg-white/10', 'bg-white/85');
+                        el.classList.replace('border-white/15', 'border-slate-200');
+                    });
+                    brandTitle.classList.replace('text-white', 'text-[#0B2545]');
+                    brandSubtitle.classList.replace('text-slate-300', 'text-slate-600');
+                    if (paletteLabel) paletteLabel.classList.replace('text-slate-300', 'text-slate-500');
+                    btnTheme.querySelector('span').textContent = 'Fondo Oscuro';
+                }
+            });
+
+            // 6. Centrar Cámara
+            btnReset.addEventListener('click', () => {
+                targetRotation = { x: 0.06, y: -0.18 };
+                targetZoom = 8.4;
+            });
+        }
+
+        // ==========================================
+        // BUCLE DE ANIMACIÓN
+        // ==========================================
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+
+            // Suavizado de rotación y zoom
+            currentRotation.x += (targetRotation.x - currentRotation.x) * 0.08;
+            currentRotation.y += (targetRotation.y - currentRotation.y) * 0.08;
+            currentZoom += (targetZoom - currentZoom) * 0.08;
+
+            robotGroup.rotation.x = currentRotation.x;
+            robotGroup.rotation.y = currentRotation.y;
+            camera.position.z = currentZoom;
+
+            // Transición suave de postura Sentadito
+            const targetSit = isSitting ? 1 : 0;
+            sitProgress += (targetSit - sitProgress) * 0.08;
+
+            // Altura del grupo principal (baja al piso cuando se sienta)
+            const idleBob = (!isDisassembled && !isSitting && !isPageEntering) ? Math.sin(time * 2.0) * 0.035 : 0;
+            const sitOffsetY = sitProgress * -0.94;
+            robotGroup.position.y = 0.15 + idleBob + sitOffsetY;
+
+            // Flexión de piernas y pies al sentarse
+            if (leftLegPivot && rightLegPivot) {
+                leftLegPivot.rotation.x = -sitProgress * (Math.PI / 2 - 0.08);
+                rightLegPivot.rotation.x = -sitProgress * (Math.PI / 2 - 0.08);
+                leftLegPivot.position.y = -0.05 + sitProgress * 0.14;
+                rightLegPivot.position.y = -0.05 + sitProgress * 0.14;
+                leftLegPivot.position.z = sitProgress * 0.22;
+                rightLegPivot.position.z = sitProgress * 0.22;
+
+                if (sitProgress > 0.7) {
+                    leftLegPivot.rotation.z = Math.sin(time * 3.5) * 0.04;
+                    rightLegPivot.rotation.z = -Math.sin(time * 3.5) * 0.04;
+                } else {
+                    leftLegPivot.rotation.z = 0;
+                    rightLegPivot.rotation.z = 0;
+                }
+            }
+
+            // Saludo natural del brazo izquierdo desde el hombro
+            if (waveBoost > 0.001) {
+                waveBoost *= 0.968;
+            } else {
+                waveBoost = 0;
+            }
+            const waveFreq = waveBoost > 0.05 ? 6.5 : 2.0;
+            const waveAmp = 0.035 + waveBoost * 0.16;
+            const waveAngle = Math.sin(time * waveFreq) * waveAmp - waveBoost * 0.08;
+
+            // Animación por piezas modulares (Desarmado / Entrada / Ensamblado)
+            const elapsedSinceToggle = time - assembleStartTime;
+
+            if (isPageEntering && elapsedSinceToggle > 1.55) {
+                isPageEntering = false;
+            }
+
+            modularParts.forEach(part => {
+                if (isDisassembled) {
+                    // Mover piezas al suelo con suave flotación
+                    const hoverY = Math.sin(time * 2.2 + part.order) * 0.025;
+                    part.group.position.x += (part.floorPos.x - part.group.position.x) * 0.08;
+                    part.group.position.y += (part.floorPos.y + hoverY - part.group.position.y) * 0.08;
+                    part.group.position.z += (part.floorPos.z - part.group.position.z) * 0.08;
+
+                    part.group.rotation.x += (part.floorRot.x - part.group.rotation.x) * 0.08;
+                    part.group.rotation.y += (part.floorRot.y - part.group.rotation.y) * 0.08;
+                    part.group.rotation.z += (part.floorRot.z - part.group.rotation.z) * 0.08;
+                } else {
+                    // Ensamblar en secuencia por orden (piernas -> torso -> brazos -> cabeza)
+                    const activeMode = ENTRANCE_MODES[currentEntranceMode];
+                    const stepDelay = isPageEntering ? activeMode.stepDelay : 0.14;
+                    const lerpFactor = isPageEntering ? activeMode.lerp : 0.11;
+                    const delay = part.order * stepDelay;
+
+                    if (elapsedSinceToggle >= delay) {
+                        const targetPos = part.assembledPos.clone();
+                        let targetRotX = part.assembledRot.x;
+                        let targetRotY = part.assembledRot.y;
+                        let targetRotZ = part.assembledRot.z;
+
+                        // Trayectoria orbital helicoidal real en Modo 1 (Espiral)
+                        if (isPageEntering && currentEntranceMode === 1) {
+                            const travelDuration = 1.05;
+                            const rawT = Math.min(1, (elapsedSinceToggle - delay) / travelDuration);
+                            const easeOut = 1 - Math.pow(1 - rawT, 3);
+                            const remaining = 1 - easeOut;
+
+                            const spiralRadius = remaining * 5.2;
+                            const baseAngle = part.order * (Math.PI / 2);
+                            const spinAngle = baseAngle + remaining * Math.PI * 3.0;
+
+                            targetPos.x = part.assembledPos.x + Math.cos(spinAngle) * spiralRadius;
+                            targetPos.z = part.assembledPos.z + Math.sin(spinAngle) * spiralRadius;
+                            targetPos.y = part.assembledPos.y + remaining * (6.5 + part.order * 1.4);
+                            targetRotY = remaining * Math.PI * 2.5;
+                            targetRotZ = remaining * 0.35 * (part.order % 2 === 0 ? 1 : -1);
+                        }
+
+                        // Arco parabólico extra en Modo 2 (Salto desde el suelo) mientras viaja
+                        if (isPageEntering && currentEntranceMode === 2) {
+                            const travelTime = elapsedSinceToggle - delay;
+                            if (travelTime < 0.55) {
+                                const arcBoost = Math.sin((travelTime / 0.55) * Math.PI) * 1.65;
+                                targetPos.y += arcBoost;
+                            }
+                        }
+
+                        // Animación viva cuando ya está ensamblado
+                        if (part.group === headGroup) {
+                            targetRotZ = Math.sin(time * 1.4) * 0.03;
+                            targetRotX = sitProgress * 0.08;
+                        } else if (part.group === leftArmPivot) {
+                            targetRotZ += waveAngle;
+                        } else if (part.group === rightArmPivot) {
+                            targetRotZ += Math.sin(time * 1.8) * 0.025;
+                            targetRotX += -sitProgress * 0.25;
+                        }
+
+                        const activeLerp = (isPageEntering && currentEntranceMode === 1) ? 0.24 : lerpFactor;
+                        part.group.position.lerp(targetPos, activeLerp);
+                        part.group.rotation.x += (targetRotX - part.group.rotation.x) * activeLerp;
+                        part.group.rotation.y += (targetRotY - part.group.rotation.y) * activeLerp;
+                        part.group.rotation.z += (targetRotZ - part.group.rotation.z) * activeLerp;
+                    }
+                }
+            });
+
+            // Escala y opacidad dinámica de la sombra en el piso
+            if (shadowDisc) {
+                const targetShadowScale = isDisassembled ? 1.45 : (1.0 + sitProgress * 0.22);
+                shadowDisc.scale.x += (targetShadowScale - shadowDisc.scale.x) * 0.1;
+                shadowDisc.scale.y += (targetShadowScale - shadowDisc.scale.y) * 0.1;
+                shadowDisc.material.opacity = isDisassembled ? 0.18 : 0.28;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            init();
+        };
+    </script>
+</body>
+</html>

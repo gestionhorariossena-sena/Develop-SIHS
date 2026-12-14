@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import { EncabezadoCatalogo } from '../components/EncabezadoCatalogo'
 import { DrawerRelacionados, SeccionDrawer } from '../components/relacionados/DrawerRelacionados'
 import { GridHorario } from '../components/horario/GridHorario'
 import { convertirHorariosAGrid } from '../components/horario/convertirHorarios'
@@ -312,29 +313,11 @@ export function Fichas() {
 
   return (
     <AppShell activo="Datos académicos">
-      <nav className="mb-2 flex items-center gap-1.5 text-xs font-medium text-on-surface-variant dark:text-slate-400">
-        <Link to="/dashboard" className="hover:text-primary">Inicio</Link>
-        <span className="text-outline">/</span>
-        <span className="text-primary">Fichas</span>
-      </nav>
-
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-1 flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-on-surface dark:text-slate-100">Directorio de Fichas de Caracterización</h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-2.5 py-1 text-xs font-semibold text-on-primary-container dark:bg-sena-950/50">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-              {fichas.length} ficha{fichas.length === 1 ? '' : 's'}
-            </span>
-          </div>
-          <p className="max-w-2xl text-sm text-on-surface-variant dark:text-slate-400">Consulta y administra las fichas por sede y período académico.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {puedeGestionar && <button type="button" onClick={abrirCrear} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-on-primary-container focus-visible:outline-2 focus-visible:outline-primary"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Crear ficha</button>}
+      <EncabezadoCatalogo titulo="Fichas de caracterización" descripcion="Consulta y administra las fichas por sede y trimestre.">
+          {puedeGestionar && <button type="button" onClick={abrirCrear} className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-primary"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Crear ficha</button>}
           <Link to="/aprendices" className="inline-flex items-center gap-2 rounded-md border border-outline px-3 py-2 text-sm font-medium text-on-surface hover:bg-surface-container">Ver aprendices</Link>
-          {puedeGestionar && <button type="button" onClick={() => setMostrarImportar((valor) => !valor)} className="inline-flex items-center gap-2 rounded-xl border border-outline px-3 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700">{mostrarImportar ? 'Ocultar carga masiva' : 'Carga masiva'}</button>}
-        </div>
-      </div>
+          {puedeGestionar && <button type="button" onClick={() => setMostrarImportar((valor) => !valor)} className="inline-flex items-center gap-2 rounded-md border border-outline px-3 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700">{mostrarImportar ? 'Ocultar carga masiva' : 'Carga masiva'}</button>}
+      </EncabezadoCatalogo>
 
       {puedeGestionar && mostrarImportar && (
         <ImportarArchivo
@@ -346,34 +329,35 @@ export function Fichas() {
         />
       )}
 
-      <section className="mb-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 dark:border-slate-700 dark:bg-slate-800" aria-label="Filtros de fichas">
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+      <section className="mb-5 border-y border-outline-variant bg-surface-container-lowest px-3 py-4 sm:px-4" aria-label="Filtros de fichas">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <div className="flex items-center gap-2">
-            <p className="text-sm font-semibold text-on-surface dark:text-slate-100">Filtrar fichas</p>
-            {filtrosActivos > 0 && <span className="rounded-full bg-primary-container px-2 py-0.5 text-xs font-semibold text-primary dark:bg-sena-950/50">{filtrosActivos} activo{filtrosActivos === 1 ? '' : 's'}</span>}
-            {filtrosActivos > 0 && <button type="button" onClick={() => { setBusqueda(''); setSede('todas'); setTrimestre('todos'); setPrograma('todos'); setNivelFormacion('todos'); setJornada('todas'); setInstructor('todos'); setEtapa('todas') }} className="text-sm font-medium text-primary hover:text-on-primary-container dark:text-sena-400">Limpiar filtros</button>}
+            <p className="text-sm font-semibold text-on-surface">Filtrar fichas</p>
+            {filtrosActivos > 0 && <span className="text-xs tabular-nums text-on-surface-variant">{filtrosActivos} activo{filtrosActivos === 1 ? '' : 's'}</span>}
+            {filtrosActivos > 0 && <button type="button" onClick={() => { setBusqueda(''); setSede('todas'); setTrimestre('todos'); setPrograma('todos'); setNivelFormacion('todos'); setJornada('todas'); setInstructor('todos'); setEtapa('todas') }} className="text-sm font-medium text-primary hover:underline">Limpiar filtros</button>}
           </div>
-          <div className="flex gap-4">
-            <div className="text-right"><p className="text-[10px] font-medium uppercase tracking-wide text-on-surface-variant/70">Activas</p><p className="text-sm font-bold text-on-surface dark:text-slate-100">{fichas.filter((ficha) => ficha.trimestre.estado === 'activo').length}</p></div>
-            <div className="text-right"><p className="text-[10px] font-medium uppercase tracking-wide text-on-surface-variant/70">Aprendices</p><p className="text-sm font-bold text-on-surface dark:text-slate-100">{fichas.reduce((total, ficha) => total + ficha.aprendicesTotales, 0)}</p></div>
-            <div className="text-right"><p className="text-[10px] font-medium uppercase tracking-wide text-on-surface-variant/70">Programas</p><p className="text-sm font-bold text-on-surface dark:text-slate-100">{programas.length}</p></div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <div className="flex items-baseline gap-1.5"><p className="text-xs text-on-surface-variant/70">Activas</p><p className="text-sm font-semibold tabular-nums text-on-surface">{fichas.filter((ficha) => ficha.trimestre.estado === 'activo').length}</p></div>
+            <div className="flex items-baseline gap-1.5"><p className="text-xs text-on-surface-variant/70">Aprendices</p><p className="text-sm font-semibold tabular-nums text-on-surface">{fichas.reduce((total, ficha) => total + ficha.aprendicesTotales, 0)}</p></div>
+            <div className="flex items-baseline gap-1.5"><p className="text-xs text-on-surface-variant/70">Programas</p><p className="text-sm font-semibold tabular-nums text-on-surface">{programas.length}</p></div>
           </div>
         </div>
-        <div className="grid gap-3 md:grid-cols-3">
-          <div><label htmlFor="buscar-ficha" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Buscar</label><input id="buscar-ficha" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Código o programa" className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" /></div>
-          <div><label htmlFor="filtro-sede" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Sede</label><select id="filtro-sede" value={sede} onChange={(evento) => setSede(evento.target.value)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><option value="todas">Todas</option>{sedes.map((item) => <option key={item}>{item}</option>)}</select></div>
-          <div><label htmlFor="filtro-trimestre" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Trimestre</label><select id="filtro-trimestre" value={trimestre} onChange={(evento) => setTrimestre(evento.target.value)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><option value="todos">Todos</option>{trimestres.map((item) => <option key={item}>{item}</option>)}</select></div>
+        <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
+          <div><label htmlFor="buscar-ficha" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Buscar</label><input id="buscar-ficha" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Código o programa" className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none" /></div>
+          <div><label htmlFor="filtro-sede" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Sede</label><select id="filtro-sede" value={sede} onChange={(evento) => setSede(evento.target.value)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface"><option value="todas">Todas</option>{sedes.map((item) => <option key={item}>{item}</option>)}</select></div>
+          <div><label htmlFor="filtro-trimestre" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Trimestre</label><select id="filtro-trimestre" value={trimestre} onChange={(evento) => setTrimestre(evento.target.value)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface"><option value="todos">Todos</option>{trimestres.map((item) => <option key={item}>{item}</option>)}</select></div>
         </div>
-        <button type="button" aria-expanded={mostrarFiltrosAvanzados} onClick={() => setMostrarFiltrosAvanzados((abiertos) => !abiertos)} className="mt-3 text-sm font-semibold text-primary hover:text-on-primary-container">
+        <button type="button" aria-expanded={mostrarFiltrosAvanzados} onClick={() => setMostrarFiltrosAvanzados((abiertos) => !abiertos)} className="mt-3 inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-primary hover:underline">
           {mostrarFiltrosAvanzados ? 'Ocultar filtros avanzados' : 'Más filtros'}
+          <span aria-hidden="true" className="material-symbols-outlined text-[17px]">{mostrarFiltrosAvanzados ? 'expand_less' : 'expand_more'}</span>
         </button>
-        {mostrarFiltrosAvanzados && <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div><label htmlFor="filtro-programa" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Programa</label><select id="filtro-programa" value={programa} onChange={(evento) => setPrograma(evento.target.value)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><option value="todos">Todos</option>{programas.map((item) => <option key={item}>{item}</option>)}</select></div>
-          <div><label htmlFor="filtro-nivel" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Nivel</label><select id="filtro-nivel" value={nivelFormacion} onChange={(evento) => setNivelFormacion(evento.target.value)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><option value="todos">Todos</option>{niveles.map((item) => <option key={item}>{item}</option>)}</select></div>
-          <div><label htmlFor="filtro-jornada" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Jornada</label><select id="filtro-jornada" value={jornada} onChange={(evento) => setJornada(evento.target.value)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><option value="todas">Todas</option>{jornadas.map((item) => <option key={item}>{item}</option>)}</select></div>
-          <div><label htmlFor="filtro-instructor" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Instructor</label><select id="filtro-instructor" value={instructor} onChange={(evento) => setInstructor(evento.target.value)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><option value="todos">Todos</option>{instructores.map((item) => <option key={item}>{item}</option>)}</select></div>
-          <div><label htmlFor="filtro-etapa" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Etapa</label><select id="filtro-etapa" value={etapa} onChange={(evento) => setEtapa(evento.target.value)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><option value="todas">Todas</option><option value="Lectiva">Lectiva</option><option value="Productiva">Productiva</option><option value="Por iniciar">Por iniciar</option><option value="Finalizada">Finalizada</option><option value="Sin definir">Sin definir</option></select></div>
-          <div><label htmlFor="orden-ficha" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Ordenar por</label><select id="orden-ficha" value={orden} onChange={(evento) => setOrden(evento.target.value as Orden)} className="w-full rounded-xl border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><option value="codigo">Código</option><option value="programa">Programa</option><option value="trimestre">Período académico</option></select></div>
+        {mostrarFiltrosAvanzados && <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div><label htmlFor="filtro-programa" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Programa</label><select id="filtro-programa" value={programa} onChange={(evento) => setPrograma(evento.target.value)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface"><option value="todos">Todos</option>{programas.map((item) => <option key={item}>{item}</option>)}</select></div>
+          <div><label htmlFor="filtro-nivel" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Nivel</label><select id="filtro-nivel" value={nivelFormacion} onChange={(evento) => setNivelFormacion(evento.target.value)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface"><option value="todos">Todos</option>{niveles.map((item) => <option key={item}>{item}</option>)}</select></div>
+          <div><label htmlFor="filtro-jornada" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Jornada</label><select id="filtro-jornada" value={jornada} onChange={(evento) => setJornada(evento.target.value)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface"><option value="todas">Todas</option>{jornadas.map((item) => <option key={item}>{item}</option>)}</select></div>
+          <div><label htmlFor="filtro-instructor" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Instructor</label><select id="filtro-instructor" value={instructor} onChange={(evento) => setInstructor(evento.target.value)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface"><option value="todos">Todos</option>{instructores.map((item) => <option key={item}>{item}</option>)}</select></div>
+          <div><label htmlFor="filtro-etapa" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Etapa</label><select id="filtro-etapa" value={etapa} onChange={(evento) => setEtapa(evento.target.value)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface"><option value="todas">Todas</option><option value="Lectiva">Lectiva</option><option value="Productiva">Productiva</option><option value="Por iniciar">Por iniciar</option><option value="Finalizada">Finalizada</option><option value="Sin definir">Sin definir</option></select></div>
+          <div><label htmlFor="orden-ficha" className="mb-1.5 block text-xs font-medium text-on-surface-variant">Ordenar por</label><select id="orden-ficha" value={orden} onChange={(evento) => setOrden(evento.target.value as Orden)} className="w-full min-h-10 min-w-0 rounded-md border border-outline bg-surface-container-lowest px-3 py-2 text-sm text-on-surface"><option value="codigo">Código</option><option value="programa">Programa</option><option value="trimestre">Período académico</option></select></div>
         </div>}
       </section>
 

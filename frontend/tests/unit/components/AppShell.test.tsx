@@ -1,14 +1,16 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderConProviders } from '../../helpers/renderConProviders'
 import { AppShell } from '../../../src/components/AppShell'
 import type { Notificacion, Usuario } from '../../../src/types/api'
 
 const apiGetMock = vi.fn()
 const apiPatchMock = vi.fn()
+const apiPostMock = vi.fn()
 vi.mock('../../../src/services/api', () => ({
   apiGet: (...args: unknown[]) => apiGetMock(...args),
   apiPatch: (...args: unknown[]) => apiPatchMock(...args),
+  apiPost: (...args: unknown[]) => apiPostMock(...args),
 }))
 
 function crearPerfil(roles: string[]): Usuario {
@@ -44,6 +46,126 @@ describe('AppShell', () => {
   afterAll(() => {
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
+  })
+
+  beforeEach(() => vi.clearAllMocks())
+
+  it('muestra las tareas de Administración con sus destinos y conserva los datos ante un fallo parcial', async () => {
+    const respuestas: Record<string, unknown> = {
+      '/usuarios/me': crearPerfil(['Administrador']),
+      '/notificaciones/': [],
+      '/solicitudes-acceso/?estado=pendiente': [
+        { idSolicitud: 3, nombre: 'Elena', rolSolicitado: 'Coordinador', estado: 'pendiente' },
+        { idSolicitud: 4, nombre: 'Luz', rolSolicitado: null, estado: 'pendiente' },
+      ],
+      '/usuarios/': [crearPerfil([]), { ...crearPerfil([]), idUsuario: 'u2', nombre: 'José', estado: 'inactivo' }],
+      '/publicaciones-programadas/?estado=revision_requerida': [
+        { idPublicacion: 14, estado: 'revision_requerida', revision: 2 },
+        { idPublicacion: 15, estado: 'pendiente', revision: 1 },
+      ],
+    }
+    apiGetMock.mockImplementation(async (ruta: string) => {
+      if (!(ruta in respuestas)) throw new Error('Servicio no disponible')
+      return respuestas[ruta]
+    })
+
+    renderConProviders(<AppShell activo="Inicio"><p>contenido</p></AppShell>)
+    await screen.findByRole('button', { name: 'Administración' })
+    const abrir = screen.getByRole('button', { name: 'Abrir panel de tareas' })
+    fireEvent.click(abrir)
+    const dialogo = screen.getByRole('dialog', { name: 'Tareas' })
+    const panel = within(dialogo)
+    expect(abrir).toHaveAttribute('aria-controls', dialogo.id)
+    expect(panel.getByRole('button', { name: 'Cerrar panel de tareas' })).toHaveFocus()
+    expect(panel.getByRole('status')).toHaveTextContent('Cargando tareas')
+    expect(await panel.findByRole('alert')).toHaveTextContent('No se pudieron consultar todas las tareas')
+    expect(panel.getAllByRole('link')[0]).toHaveTextContent('Revisar publicación #14')
+    expect(panel.getByRole('link', { name: /Resolver acceso de Elena.*Rol solicitado: Coordinador/ })).toHaveAttribute('href', '/panel-administracion')
+    expect(panel.getByRole('link', { name: /Resolver acceso de Luz/ })).toBeInTheDocument()
+    expect(panel.getByRole('link', { name: /Asignar rol a Ana/ })).toHaveAttribute('href', '/aprobar-solicitudes')
+    expect(panel.queryByText(/José|publicación #15/)).not.toBeInTheDocument()
+    expect(apiGetMock).toHaveBeenCalledWith('/solicitudes-cambio-horario/?estado=pendiente')
+    expect(apiGetMock).not.toHaveBeenCalledWith('/anotaciones-horario/mias')
+
+    fireEvent(dialogo, new Event('cancel', { cancelable: true }))
+    expect(screen.queryByRole('dialog', { name: 'Tareas' })).not.toBeInTheDocument()
+    expect(abrir).toHaveFocus()
+    expect(abrir).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('espera el perfil del Aprendiz, permite reintentar y abre solo sus recordatorios activos', async () => {
+    let rechazarPerfil = () => {}
+    const perfilInicial = new Promise<Usuario>((_, rechazar) => {
+      rechazarPerfil = () => rechazar(new Error('Perfil no disponible'))
+    })
+    let primeraConsulta = true
+    apiGetMock.mockImplementation(async (ruta: string) => {
+      if (ruta === '/usuarios/me') {
+        if (!primeraConsulta) return crearPerfil(['Aprendiz'])
+        primeraConsulta = false
+        return perfilInicial
+      }
+      if (ruta === '/notificaciones/') return []
+      if (ruta === '/ficha-usuario/mi-rol') return { rolEnFicha: null }
+      if (ruta === '/anotaciones-horario/mias') {
+        return [
+          { idAnotacion: 11, nota: 'Entregar evidencia', etiqueta: 'Importante', recordatorioActivo: true },
+          { idAnotacion: 12, nota: 'Nota sin recordatorio', etiqueta: 'Normal', recordatorioActivo: false },
+        ]
+      }
+      throw new Error(`Ruta inesperada: ${ruta}`)
+    })
+
+    renderConProviders(<AppShell activo="Inicio"><p>contenido</p></AppShell>)
+    const abrir = screen.getByRole('button', { name: 'Abrir panel de tareas' })
+    fireEvent.click(abrir)
+    const panel = within(screen.getByRole('dialog', { name: 'Tareas' }))
+    expect(panel.getByRole('status')).toHaveTextContent('Cargando tareas')
+    expect(apiGetMock).not.toHaveBeenCalledWith('/anotaciones-horario/mias')
+    await act(async () => rechazarPerfil())
+    expect(panel.getByRole('alert')).toHaveTextContent('No se pudo confirmar tu perfil')
+    expect(panel.queryByRole('status')).not.toBeInTheDocument()
+
+    fireEvent.click(panel.getByRole('button', { name: 'Reintentar' }))
+    const recordatorio = await panel.findByRole('link', { name: /Entregar evidencia/ })
+    expect(recordatorio).toHaveAttribute('href', '/mi-horario-aprendiz')
+    expect(recordatorio).toHaveTextContent('Prioridad alta')
+    expect(panel.getAllByRole('link')).toHaveLength(1)
+    expect(apiGetMock.mock.calls.map(([ruta]) => ruta)).toEqual([
+      '/usuarios/me', '/notificaciones/', '/usuarios/me', '/ficha-usuario/mi-rol', '/anotaciones-horario/mias',
+    ])
+    fireEvent.click(recordatorio)
+    expect(screen.queryByRole('dialog', { name: 'Tareas' })).not.toBeInTheDocument()
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('abre el asistente desde la vista de coordinación y muestra su respuesta', async () => {
+    mockearApiGet(crearPerfil(['Coordinador']))
+    apiPostMock.mockResolvedValue({ respuesta: 'Un programa [1]', resultados: [{ tabla: 'programas', id: '1', contenido: 'Programa', referencia: 1 }] })
+    renderConProviders(<AppShell activo="Inicio"><p>contenido</p></AppShell>)
+    await screen.findByRole('button', { name: 'Datos académicos' })
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir asistente de consultas' }))
+    fireEvent.change(await screen.findByLabelText('Escribe tu mensaje'), { target: { value: 'programa' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }))
+    expect(await screen.findByText(/Un programa \[1\]/)).toBeInTheDocument()
+    expect(apiPostMock).toHaveBeenCalledWith('/asistente-rag/preguntar', { pregunta: 'programa' }, 120000)
+    apiPostMock.mockResolvedValueOnce({ respuesta: 'Otra respuesta', resultados: [], tipo: 'conversacion' })
+    fireEvent.change(screen.getByLabelText('Escribe tu mensaje'), { target: { value: '¿Y qué significa?' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }))
+    expect(await screen.findByText(/Otra respuesta/)).toBeInTheDocument()
+    expect(apiPostMock).toHaveBeenLastCalledWith('/asistente-rag/preguntar', {
+      pregunta: '¿Y qué significa?', historial: [{ rol: 'usuario', contenido: 'programa' }, { rol: 'asistente', contenido: 'Un programa [1]' }],
+    }, 120000)
+    expect(screen.getByText('Respuesta general · sin consulta a la base de TIMIX')).toBeInTheDocument()
+  })
+
+  it('muestra el icono a aprendices sin conceder acceso a datos', async () => {
+    mockearApiGet(crearPerfil(['Aprendiz']))
+    renderConProviders(<AppShell activo="Inicio"><p>contenido</p></AppShell>)
+    await screen.findByRole('button', { name: 'Mi trabajo' })
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir asistente de consultas' }))
+    expect(screen.getByText('El asistente está disponible actualmente para coordinación y administración.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Escribe tu mensaje')).not.toBeInTheDocument()
   })
 
   it('aplica el tema guardado en el backend aunque el navegador tenga otro (T-9)', async () => {

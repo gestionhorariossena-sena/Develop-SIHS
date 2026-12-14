@@ -1,0 +1,10 @@
+# Opcional: DEMO_AI_LOCAL=1 make demo-up. Requiere los puentes locales.
+services:
+  backend:
+    environment:
+      AI_CHAT_PROVIDER: gemini
+      FREELLMAPI_CHAT_MODEL: ${DEMO_FREELLMAPI_CHAT_MODEL:-qwen3.5-9b}
+      AI_EMBEDDINGS_PROVIDER: ollama
+      AI_EMBEDDINGS_MODEL: bge-m3
+      AI_EMBEDDINGS_DIMENSIONS: 1024
+      AI_EMBEDDINGS_BASE_URL: http://host.docker.internal:11434

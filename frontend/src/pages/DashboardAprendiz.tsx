@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { IndicadoresResumen } from '../components/IndicadoresResumen'
+import { InicioInstitucional } from '../components/InicioInstitucional'
 import { apiGet, ApiError } from '../services/api'
 import type { Aviso, Ficha, Horario, MiAsistencia as MiAsistenciaDatos, Notificacion, Usuario } from '../types/api'
 import { proximaClase } from './horario/vistaReal'
@@ -113,6 +114,8 @@ export function DashboardAprendiz() {
   const resumenAsistencia = asistencia?.resumen
   const mostrarAsistencia = resumenAsistencia != null && resumenAsistencia.registradas > 0
   const asistenciaAlDia = mostrarAsistencia && resumenAsistencia.porcentaje >= UMBRAL_ASISTENCIA
+  const fechaHoy = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
+  const datosJornada = [perfil?.nombre, fechaHoy].filter(Boolean).join(' · ')
 
   function pieIzquierdo(ruta: string): string {
     switch (ruta) {
@@ -132,8 +135,11 @@ export function DashboardAprendiz() {
   return (
     <AppShell activo="Inicio">
       <div className="mb-6">
-        <h1 className="mb-1 text-2xl font-semibold text-on-surface">Mi jornada</h1>
-        <p className="text-sm text-on-surface-variant">{perfil?.nombre ? `${perfil.nombre} · ` : ''}{new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <InicioInstitucional
+          titulo="Mi jornada"
+          descripcion="Próximas clases, asistencia y comunicados de tu centro"
+          meta={datosJornada}
+        />
       </div>
 
       {ficha && (
@@ -177,11 +183,11 @@ export function DashboardAprendiz() {
           <Link
             key={acceso.ruta}
             to={acceso.ruta}
-            className={`flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 transition-colors hover:border-primary/40 hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-primary ${acceso.ruta === '/mi-horario-aprendiz' ? 'lg:col-span-3' : ''}`}
+            className={`flex min-w-0 flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 transition-colors hover:border-primary/40 hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-primary ${acceso.ruta === '/mi-horario-aprendiz' ? 'lg:col-span-3' : ''}`}
           >
             <span className="flex items-start gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-container text-on-primary-container">
-                <span className="material-symbols-outlined text-[22px]" aria-hidden="true">{acceso.icono}</span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-container text-on-surface-variant">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{acceso.icono}</span>
               </span>
               <span>
                 <span className="block text-base font-semibold text-on-surface">{acceso.etiqueta}</span>
@@ -190,7 +196,7 @@ export function DashboardAprendiz() {
             </span>
 
             {acceso.ruta === '/mi-horario-aprendiz' && (
-              <span className="rounded-lg bg-surface-container-low px-3 py-2 text-xs">
+              <span className="border-t border-outline-variant pt-3 text-sm">
                 {errorHorario ? (
                   <span className="text-on-surface-variant">Horario temporalmente no disponible</span>
                 ) : proxima ? (
@@ -211,7 +217,7 @@ export function DashboardAprendiz() {
             )}
 
             {acceso.ruta === '/mensajes' && (
-              <span className="rounded-lg bg-surface-container-low px-3 py-2 text-xs">
+              <span className="border-t border-outline-variant pt-3 text-sm">
                 {instructores.length > 0 ? (
                   <>
                     <span className="block font-medium text-on-surface-variant">
@@ -226,7 +232,7 @@ export function DashboardAprendiz() {
             )}
 
             {acceso.ruta === '/avisos' && (
-              <span className="rounded-lg bg-surface-container-low px-3 py-2 text-xs">
+              <span className="border-t border-outline-variant pt-3 text-sm">
                 {ultimoAviso ? (
                   <>
                     <span className="block font-medium text-on-surface-variant">
@@ -242,7 +248,7 @@ export function DashboardAprendiz() {
             )}
 
             {acceso.ruta === '/notificaciones' && (
-              <span className="rounded-lg bg-surface-container-low px-3 py-2 text-xs">
+              <span className="border-t border-outline-variant pt-3 text-sm">
                 {ultimaNotificacion ? (
                   <>
                     <span className="block font-medium text-on-surface-variant">

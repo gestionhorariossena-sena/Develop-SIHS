@@ -14,6 +14,8 @@ const NOMBRES_DIA_JS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'V
 const NOMBRES_MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 const ENCABEZADOS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const MAX_CHIPS_POR_DIA = 3
+const CONTROL_MES = 'inline-flex min-h-11 items-center justify-center rounded-md border border-outline bg-surface-container-lowest text-on-surface transition-colors hover:bg-surface-container-low'
+const SELECT_FECHA = 'min-h-11 w-full rounded-md border border-outline bg-surface-container-lowest px-2.5 text-base text-on-surface sm:text-sm'
 
 /** Un chip del calendario = un horario (fila de `GET /horarios/`), no una
  * "clase" suelta — un mismo horario puede repetirse varios días de la
@@ -185,57 +187,39 @@ export function CalendarioGeneral() {
   const añosDisponibles = [...new Set([HOY.getFullYear() - 1, HOY.getFullYear(), HOY.getFullYear() + 1, ...añosTrimestres])].sort((a, b) => a - b)
 
   const celdas = construirCeldasMes(mesActual)
+  const clasesSeleccionadas = fechaSeleccionada ? clasesDeFecha(fechaSeleccionada) : []
 
   return (
     <AppShell activo="Gestionar horarios">
       <CabeceraGestionHorarios vista="calendario" descripcion="Consulta las clases programadas por mes" />
 
-      {error && <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-md bg-error-container px-4 py-3 text-sm text-on-error-container">{error}</p>}
 
-      <section className="mb-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 dark:border-slate-700 dark:bg-slate-800">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={mesAnterior}
-              aria-label="Mes anterior"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-outline text-on-surface-variant hover:bg-surface dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700"
-            >
-              ‹
+      <section className="min-w-0" aria-labelledby="mes-calendario">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+          <h2 id="mes-calendario" aria-live="polite" className="font-display text-2xl font-semibold tracking-tight text-on-surface sm:text-3xl">
+            {NOMBRES_MES[mesActual.getMonth()]} {mesActual.getFullYear()}
+          </h2>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={mesAnterior} aria-label="Mes anterior" className={`${CONTROL_MES} w-11`}>
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
             </button>
-            <button
-              type="button"
-              onClick={irAHoy}
-              className="rounded-xl border border-outline px-3 py-1.5 text-sm font-medium text-on-surface-variant hover:bg-surface dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700"
-            >
-              Hoy
-            </button>
-            <p className="min-w-0 flex-1 px-1 text-center text-sm font-semibold text-on-surface dark:text-slate-100">
-              {NOMBRES_MES[mesActual.getMonth()]} {mesActual.getFullYear()}
-            </p>
-            <button
-              type="button"
-              onClick={mesSiguiente}
-              aria-label="Mes siguiente"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-outline text-on-surface-variant hover:bg-surface dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700"
-            >
-              ›
+            <button type="button" onClick={irAHoy} className={`${CONTROL_MES} px-3 text-sm font-semibold`}>Hoy</button>
+            <button type="button" onClick={mesSiguiente} aria-label="Mes siguiente" className={`${CONTROL_MES} w-11`}>
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
             </button>
           </div>
-          <Link to="/horarios/historial" className="text-sm font-medium text-primary hover:underline">
-            Ver registro y versiones
-          </Link>
         </div>
 
-        <div className="mb-4 flex flex-wrap items-end justify-end gap-4">
-          <div className="flex flex-wrap items-end gap-2">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <div role="group" aria-label="Ir a una fecha" className="grid w-full grid-cols-[minmax(3.5rem,1fr)_minmax(0,2fr)_minmax(4.5rem,1fr)] items-end gap-2 sm:w-auto sm:grid-cols-[4.5rem_9.5rem_6rem]">
             <div>
-              <label htmlFor="ir-fecha-dia" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Día</label>
+              <label htmlFor="ir-fecha-dia" className="mb-1.5 block text-xs font-semibold text-on-surface-variant">Día</label>
               <select
                 id="ir-fecha-dia"
                 value={selDia}
                 onChange={(evento) => alCambiarDia(Number(evento.target.value))}
-                className="rounded-xl border border-outline bg-surface-container-lowest px-2.5 py-1.5 text-sm text-on-surface-variant dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                className={SELECT_FECHA}
               >
                 {Array.from({ length: diasEnMesSeleccionado }, (_, i) => i + 1).map((dia) => (
                   <option key={dia} value={dia}>{dia}</option>
@@ -243,12 +227,12 @@ export function CalendarioGeneral() {
               </select>
             </div>
             <div>
-              <label htmlFor="ir-fecha-mes" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Mes</label>
+              <label htmlFor="ir-fecha-mes" className="mb-1.5 block text-xs font-semibold text-on-surface-variant">Mes</label>
               <select
                 id="ir-fecha-mes"
                 value={selMes}
                 onChange={(evento) => alCambiarMes(Number(evento.target.value))}
-                className="rounded-xl border border-outline bg-surface-container-lowest px-2.5 py-1.5 text-sm text-on-surface-variant dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                className={SELECT_FECHA}
               >
                 {NOMBRES_MES.map((nombre, indice) => (
                   <option key={nombre} value={indice}>{nombre}</option>
@@ -256,12 +240,12 @@ export function CalendarioGeneral() {
               </select>
             </div>
             <div>
-              <label htmlFor="ir-fecha-ano" className="mb-1.5 block text-xs font-medium text-on-surface-variant dark:text-slate-400">Año</label>
+              <label htmlFor="ir-fecha-ano" className="mb-1.5 block text-xs font-semibold text-on-surface-variant">Año</label>
               <select
                 id="ir-fecha-ano"
                 value={selAno}
                 onChange={(evento) => alCambiarAno(Number(evento.target.value))}
-                className="rounded-xl border border-outline bg-surface-container-lowest px-2.5 py-1.5 text-sm text-on-surface-variant dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                className={SELECT_FECHA}
               >
                 {añosDisponibles.map((año) => (
                   <option key={año} value={año}>{año}</option>
@@ -269,15 +253,18 @@ export function CalendarioGeneral() {
               </select>
             </div>
           </div>
+          <Link to="/horarios/historial" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
+            Ver registro y versiones
+          </Link>
         </div>
 
         {cargando ? (
-          <p className="py-12 text-center text-sm text-on-surface-variant dark:text-slate-400">Cargando calendario…</p>
+          <p role="status" className="border-y border-outline-variant py-12 text-center text-sm text-on-surface-variant">Cargando calendario…</p>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-outline-variant dark:border-slate-700">
-            <div className="grid grid-cols-7 bg-surface text-xs font-semibold uppercase text-on-surface-variant dark:bg-slate-900 dark:text-slate-400">
+          <div className="overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest">
+            <div className="grid grid-cols-7 border-b border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface-variant">
               {ENCABEZADOS_SEMANA.map((nombre) => (
-                <div key={nombre} className="px-2 py-2 text-center">{nombre}</div>
+                <div key={nombre} className="py-2.5 text-center">{nombre}</div>
               ))}
             </div>
             <div className="grid grid-cols-7">
@@ -286,50 +273,59 @@ export function CalendarioGeneral() {
                 const visibles = clases.slice(0, MAX_CHIPS_POR_DIA)
                 const restantes = clases.length - visibles.length
                 const esHoy = mismaFecha(fecha, HOY)
+                const fechaISO = formatoFechaISO(fecha)
 
                 return (
                   <button
-                    key={formatoFechaISO(fecha)}
+                    key={fechaISO}
                     type="button"
                     onClick={() => setFechaSeleccionada(fecha)}
                     aria-label={fecha.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}
-                    className={`min-h-24 border-b border-r border-outline-variant p-1.5 text-left align-top last:border-r-0 hover:bg-surface dark:border-slate-700 dark:hover:bg-slate-700/40 ${
-                      delMes ? '' : 'bg-surface/60 dark:bg-slate-900/40'
+                    aria-current={esHoy ? 'date' : undefined}
+                    aria-haspopup="dialog"
+                    aria-describedby={`clases-${fechaISO}`}
+                    className={`relative flex min-h-14 min-w-0 flex-col items-center gap-1 border-r border-b border-outline-variant px-0.5 py-1.5 text-left transition-colors nth-[7n]:border-r-0 nth-last-[-n+7]:border-b-0 hover:bg-primary-container/50 focus-visible:z-10 focus-visible:outline-offset-[-2px] sm:min-h-24 sm:items-stretch sm:p-2 ${
+                      delMes ? '' : 'bg-surface-container-low'
                     }`}
                   >
                     <span
-                      className={`mb-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold ${
-                        esHoy
-                          ? 'bg-primary text-on-primary'
-                          : delMes
-                            ? 'text-on-surface-variant dark:text-slate-300'
-                            : 'text-on-surface-variant dark:text-slate-600'
+                      className={`inline-flex size-6 items-center justify-center self-center rounded-full text-xs tabular-nums sm:self-start ${
+                        esHoy ? 'bg-primary font-bold text-on-primary' : delMes ? 'font-semibold text-on-surface' : 'text-on-surface-variant'
                       }`}
                     >
                       {fecha.getDate()}
                     </span>
-                    <div className="space-y-0.5">
+                    <span id={`clases-${fechaISO}`} className="sr-only">
+                      {clases.length === 1 ? '1 clase programada' : `${clases.length} clases programadas`}
+                    </span>
+                    {clases.length > 0 && (
+                      <span aria-hidden="true" className="rounded bg-primary-container px-1.5 text-xs font-semibold tabular-nums text-on-primary-container sm:hidden">
+                        {clases.length}
+                      </span>
+                    )}
+                    <span aria-hidden="true" className="hidden min-w-0 space-y-0.5 sm:block">
                       {visibles.map((clase) => {
                         const color = colorParaBloque(String(clase.idHorario))
                         return (
-                          <p
+                          <span
                             key={clase.idHorario}
-                            className={`truncate rounded border-l-2 px-1 py-0.5 text-[11px] font-medium ${color.fondo} ${color.borde} ${color.texto}`}
+                            className={`block truncate rounded-sm border-l-2 px-1 py-0.5 text-xs font-medium ${color.fondo} ${color.borde} ${color.texto}`}
                           >
                             {clase.programa}
-                          </p>
+                          </span>
                         )
                       })}
                       {restantes > 0 && (
-                        <p className="text-[11px] font-medium text-on-surface-variant dark:text-slate-500">+{restantes} más</p>
+                        <span className="block px-1 text-xs font-medium text-on-surface-variant">+{restantes} más</span>
                       )}
-                    </div>
+                    </span>
                   </button>
                 )
               })}
             </div>
           </div>
         )}
+        {!cargando && <p className="mt-3 text-sm text-on-surface-variant sm:hidden">El número bajo cada fecha indica cuántas clases hay. Toca el día para verlas.</p>}
       </section>
 
       {fechaSeleccionada && (
@@ -339,32 +335,30 @@ export function CalendarioGeneral() {
           subtitulo={NOMBRES_DIA_JS[fechaSeleccionada.getDay()]}
           onCerrar={() => setFechaSeleccionada(null)}
         >
-          {clasesDeFecha(fechaSeleccionada).length === 0 ? (
-            <p className="text-sm text-on-surface-variant dark:text-slate-400">Sin clases programadas este día.</p>
+          {clasesSeleccionadas.length === 0 ? (
+            <p className="border-y border-outline-variant py-6 text-sm text-on-surface-variant">Sin clases programadas este día.</p>
           ) : (
-            <ul className="space-y-2">
-              {clasesDeFecha(fechaSeleccionada).map((clase) => {
+            <ul className="divide-y divide-outline-variant border-y border-outline-variant">
+              {clasesSeleccionadas.map((clase) => {
                 const color = colorParaBloque(String(clase.idHorario))
                 return (
-                  <li key={clase.idHorario} className="rounded-xl border border-outline-variant p-3 dark:border-slate-700">
-                    <div className="mb-1 flex items-center gap-2">
-                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${color.fondo} ${color.texto}`}>
-                        Horario #{clase.idHorario}
-                      </span>
-                      <p className="text-sm font-semibold text-on-surface dark:text-slate-100">{clase.programa}</p>
+                  <li key={clase.idHorario} className="py-4">
+                    <div className={`mb-2 border-l-2 pl-3 ${color.borde}`}>
+                      <p className="text-xs font-medium text-on-surface-variant">Horario #{clase.idHorario}</p>
+                      <h3 className="text-sm font-semibold text-on-surface">{clase.programa}</h3>
                     </div>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
+                    <p className="text-sm text-on-surface-variant">
                       Jornada {clase.jornada} · {clase.horarios.map((h) => `${formatoHora(h.horaInicio)}-${formatoHora(h.horaFin)}`).join(', ')}
                     </p>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
+                    <p className="text-sm text-on-surface-variant">
                       {[...new Set(clase.horarios.map((h) => h.instructorNombre).filter(Boolean))].join(', ') || 'Sin instructor'}
                     </p>
-                    <p className="text-xs text-on-surface-variant dark:text-slate-400">
+                    <p className="text-sm text-on-surface-variant">
                       {[...new Set(clase.horarios.map((h) => h.ambienteNombre).filter(Boolean))].join(', ') || 'Sin ambiente'}
                     </p>
                     <Link
                       to={`/horarios/completos?id=${clase.idHorario}`}
-                      className="mt-2 inline-block text-xs font-medium text-sena-700 hover:text-sena-600 dark:text-sena-400"
+                      className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
                     >
                       Ver horario completo →
                     </Link>
